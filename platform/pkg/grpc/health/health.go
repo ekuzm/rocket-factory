@@ -8,7 +8,9 @@ import (
 
 func RegisterService(server *grpc.Server, serviceName string) {
 	healthServer := grpcHealth.NewServer()
+
 	healthServer.SetServingStatus(serviceName, grpc_health_v1.HealthCheckResponse_SERVING)
+	healthServer.SetServingStatus("", grpc_health_v1.HealthCheckResponse_SERVING)
 
 	grpc_health_v1.RegisterHealthServer(server, healthServer)
 }

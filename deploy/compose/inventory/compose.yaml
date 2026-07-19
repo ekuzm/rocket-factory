@@ -35,7 +35,7 @@ services:
         - CMD
         - /app/grpc_health_probe
         - -addr=:${SERVICE_PORT}
-        - -service=inventory.InventoryService
+        - -service=inventory.v1.InventoryService
       interval: 10s
       timeout: 5s
       retries: 3

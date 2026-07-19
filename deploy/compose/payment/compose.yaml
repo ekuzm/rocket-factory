@@ -12,7 +12,7 @@ services:
         - CMD
         - /app/grpc_health_probe
         - -addr=:${SERVICE_PORT}
-        - -service=inventory.PaymentService
+        - -service=payment.v1.PaymentService
       interval: 10s
       timeout: 5s
       retries: 3
