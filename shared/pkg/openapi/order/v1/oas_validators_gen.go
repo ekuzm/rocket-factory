@@ -37,7 +37,17 @@ func (s *CreateOrderResponse) Validate() error {
 
 	var failures []validate.FieldError
 	if err := func() error {
-		if err := (validate.Float{}).Validate(float64(s.TotalPrice)); err != nil {
+		if err := (validate.Float{
+			MinSet:        true,
+			Min:           0,
+			MaxSet:        false,
+			Max:           0,
+			MinExclusive:  false,
+			MaxExclusive:  false,
+			MultipleOfSet: false,
+			MultipleOf:    nil,
+			Pattern:       nil,
+		}).Validate(float64(s.TotalPrice)); err != nil {
 			return errors.Wrap(err, "float")
 		}
 		return nil
@@ -71,7 +81,17 @@ func (s *Order) Validate() error {
 		})
 	}
 	if err := func() error {
-		if err := (validate.Float{}).Validate(float64(s.TotalPrice)); err != nil {
+		if err := (validate.Float{
+			MinSet:        true,
+			Min:           0,
+			MaxSet:        false,
+			Max:           0,
+			MinExclusive:  false,
+			MaxExclusive:  false,
+			MultipleOfSet: false,
+			MultipleOf:    nil,
+			Pattern:       nil,
+		}).Validate(float64(s.TotalPrice)); err != nil {
 			return errors.Wrap(err, "float")
 		}
 		return nil
@@ -122,7 +142,7 @@ func (s OrderStatus) Validate() error {
 		return nil
 	case "PAID":
 		return nil
-	case "CANCELLED":
+	case "CANCELED":
 		return nil
 	default:
 		return errors.Errorf("invalid value: %v", s)

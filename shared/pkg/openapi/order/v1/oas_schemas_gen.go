@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/go-faster/errors"
+	"github.com/google/uuid"
 )
 
 func (s *GenericErrorStatusCode) Error() string {
@@ -16,41 +17,41 @@ func (s *GenericErrorStatusCode) Error() string {
 // Ref: #
 type CreateOrderRequest struct {
 	// User UUID.
-	UserUUID string `json:"user_uuid"`
+	UserUUID uuid.UUID `json:"user_uuid"`
 	// Part UUIDs.
-	PartUuids []string `json:"part_uuids"`
+	PartUuids []uuid.UUID `json:"part_uuids"`
 }
 
 // GetUserUUID returns the value of UserUUID.
-func (s *CreateOrderRequest) GetUserUUID() string {
+func (s *CreateOrderRequest) GetUserUUID() uuid.UUID {
 	return s.UserUUID
 }
 
 // GetPartUuids returns the value of PartUuids.
-func (s *CreateOrderRequest) GetPartUuids() []string {
+func (s *CreateOrderRequest) GetPartUuids() []uuid.UUID {
 	return s.PartUuids
 }
 
 // SetUserUUID sets the value of UserUUID.
-func (s *CreateOrderRequest) SetUserUUID(val string) {
+func (s *CreateOrderRequest) SetUserUUID(val uuid.UUID) {
 	s.UserUUID = val
 }
 
 // SetPartUuids sets the value of PartUuids.
-func (s *CreateOrderRequest) SetPartUuids(val []string) {
+func (s *CreateOrderRequest) SetPartUuids(val []uuid.UUID) {
 	s.PartUuids = val
 }
 
 // Ref: #
 type CreateOrderResponse struct {
 	// Order UUID.
-	UUID string `json:"uuid"`
+	UUID uuid.UUID `json:"uuid"`
 	// Total price for order.
 	TotalPrice float64 `json:"total_price"`
 }
 
 // GetUUID returns the value of UUID.
-func (s *CreateOrderResponse) GetUUID() string {
+func (s *CreateOrderResponse) GetUUID() uuid.UUID {
 	return s.UUID
 }
 
@@ -60,7 +61,7 @@ func (s *CreateOrderResponse) GetTotalPrice() float64 {
 }
 
 // SetUUID sets the value of UUID.
-func (s *CreateOrderResponse) SetUUID(val string) {
+func (s *CreateOrderResponse) SetUUID(val uuid.UUID) {
 	s.UUID = val
 }
 
@@ -335,18 +336,64 @@ func (o OptString) Or(d string) string {
 	return d
 }
 
+// NewOptUUID returns new OptUUID with value set to v.
+func NewOptUUID(v uuid.UUID) OptUUID {
+	return OptUUID{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptUUID is optional uuid.UUID.
+type OptUUID struct {
+	Value uuid.UUID
+	Set   bool
+}
+
+// IsSet returns true if OptUUID was set.
+func (o OptUUID) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptUUID) Reset() {
+	var v uuid.UUID
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptUUID) SetTo(v uuid.UUID) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptUUID) Get() (v uuid.UUID, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptUUID) Or(d uuid.UUID) uuid.UUID {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // Ref: #
 type Order struct {
 	// Order UUID.
-	UUID string `json:"uuid"`
+	UUID uuid.UUID `json:"uuid"`
 	// User UUID.
-	UserUUID string `json:"user_uuid"`
+	UserUUID uuid.UUID `json:"user_uuid"`
 	// Part UUIDs.
-	PartUuids []string `json:"part_uuids"`
+	PartUuids []uuid.UUID `json:"part_uuids"`
 	// Total price for order.
 	TotalPrice float64 `json:"total_price"`
 	// Transaction UUID.
-	TransactionUUID OptString        `json:"transaction_uuid"`
+	TransactionUUID OptUUID          `json:"transaction_uuid"`
 	PaymentMethod   OptPaymentMethod `json:"payment_method"`
 	Status          OrderStatus      `json:"status"`
 	// Timestamp when order was create.
@@ -356,17 +403,17 @@ type Order struct {
 }
 
 // GetUUID returns the value of UUID.
-func (s *Order) GetUUID() string {
+func (s *Order) GetUUID() uuid.UUID {
 	return s.UUID
 }
 
 // GetUserUUID returns the value of UserUUID.
-func (s *Order) GetUserUUID() string {
+func (s *Order) GetUserUUID() uuid.UUID {
 	return s.UserUUID
 }
 
 // GetPartUuids returns the value of PartUuids.
-func (s *Order) GetPartUuids() []string {
+func (s *Order) GetPartUuids() []uuid.UUID {
 	return s.PartUuids
 }
 
@@ -376,7 +423,7 @@ func (s *Order) GetTotalPrice() float64 {
 }
 
 // GetTransactionUUID returns the value of TransactionUUID.
-func (s *Order) GetTransactionUUID() OptString {
+func (s *Order) GetTransactionUUID() OptUUID {
 	return s.TransactionUUID
 }
 
@@ -401,17 +448,17 @@ func (s *Order) GetUpdatedAt() OptDateTime {
 }
 
 // SetUUID sets the value of UUID.
-func (s *Order) SetUUID(val string) {
+func (s *Order) SetUUID(val uuid.UUID) {
 	s.UUID = val
 }
 
 // SetUserUUID sets the value of UserUUID.
-func (s *Order) SetUserUUID(val string) {
+func (s *Order) SetUserUUID(val uuid.UUID) {
 	s.UserUUID = val
 }
 
 // SetPartUuids sets the value of PartUuids.
-func (s *Order) SetPartUuids(val []string) {
+func (s *Order) SetPartUuids(val []uuid.UUID) {
 	s.PartUuids = val
 }
 
@@ -421,7 +468,7 @@ func (s *Order) SetTotalPrice(val float64) {
 }
 
 // SetTransactionUUID sets the value of TransactionUUID.
-func (s *Order) SetTransactionUUID(val OptString) {
+func (s *Order) SetTransactionUUID(val OptUUID) {
 	s.TransactionUUID = val
 }
 
@@ -452,7 +499,7 @@ type OrderStatus string
 const (
 	OrderStatusPENDINGPAYMENT OrderStatus = "PENDING_PAYMENT"
 	OrderStatusPAID           OrderStatus = "PAID"
-	OrderStatusCANCELLED      OrderStatus = "CANCELLED"
+	OrderStatusCANCELED       OrderStatus = "CANCELED"
 )
 
 // AllValues returns all OrderStatus values.
@@ -460,7 +507,7 @@ func (OrderStatus) AllValues() []OrderStatus {
 	return []OrderStatus{
 		OrderStatusPENDINGPAYMENT,
 		OrderStatusPAID,
-		OrderStatusCANCELLED,
+		OrderStatusCANCELED,
 	}
 }
 
@@ -471,7 +518,7 @@ func (s OrderStatus) MarshalText() ([]byte, error) {
 		return []byte(s), nil
 	case OrderStatusPAID:
 		return []byte(s), nil
-	case OrderStatusCANCELLED:
+	case OrderStatusCANCELED:
 		return []byte(s), nil
 	default:
 		return nil, errors.Errorf("invalid value: %q", s)
@@ -487,8 +534,8 @@ func (s *OrderStatus) UnmarshalText(data []byte) error {
 	case OrderStatusPAID:
 		*s = OrderStatusPAID
 		return nil
-	case OrderStatusCANCELLED:
-		*s = OrderStatusCANCELLED
+	case OrderStatusCANCELED:
+		*s = OrderStatusCANCELED
 		return nil
 	default:
 		return errors.Errorf("invalid value: %q", data)
@@ -513,16 +560,16 @@ func (s *PayOrderRequest) SetPaymentMethod(val PaymentMethod) {
 // Ref: #
 type PayOrderResponse struct {
 	// Transaction UUID.
-	TransactionUUID string `json:"transaction_uuid"`
+	TransactionUUID uuid.UUID `json:"transaction_uuid"`
 }
 
 // GetTransactionUUID returns the value of TransactionUUID.
-func (s *PayOrderResponse) GetTransactionUUID() string {
+func (s *PayOrderResponse) GetTransactionUUID() uuid.UUID {
 	return s.TransactionUUID
 }
 
 // SetTransactionUUID sets the value of TransactionUUID.
-func (s *PayOrderResponse) SetTransactionUUID(val string) {
+func (s *PayOrderResponse) SetTransactionUUID(val uuid.UUID) {
 	s.TransactionUUID = val
 }
 
