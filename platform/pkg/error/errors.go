@@ -9,7 +9,7 @@ func (ae *APIError) Error() string {
 	return ae.Msg
 }
 
-func NewAPIError(msg string, code int) *APIError {
+func New(msg string, code int) *APIError {
 	return &APIError{
 		Msg:  msg,
 		Code: code,

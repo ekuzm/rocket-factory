@@ -30,7 +30,7 @@ const (
 )
 
 var (
-	ErrAPI           = errs.NewAPIError("api error", http.StatusTeapot)
+	ErrAPI           = errs.New("api error", http.StatusTeapot)
 	ErrService       = errors.New("order service error")
 	ErrRepository    = errors.New("order repository error")
 	ErrInventoryPort = errors.New("inventory port error")

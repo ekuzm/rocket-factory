@@ -1,13 +1,14 @@
 package error
 
 import (
-	errs "github.com/ekuzm/rocket-factory/platform/pkg/error"
 	"net/http"
+
+	errs "github.com/ekuzm/rocket-factory/platform/pkg/error"
 )
 
 var (
-	ErrOrderNotFound          = errs.NewAPIError("order not found", http.StatusNotFound)
-	ErrOrderAlreadyCanceled   = errs.NewAPIError("order already canceled", http.StatusConflict)
-	ErrOrderAlreadyPaid       = errs.NewAPIError("order already paid", http.StatusConflict)
-	ErrInvalidTransactionUUID = errs.NewAPIError("invalid transaction uuid", http.StatusBadRequest)
+	ErrOrderNotFound          = errs.New("order not found", http.StatusNotFound)
+	ErrOrderAlreadyCanceled   = errs.New("order already canceled", http.StatusConflict)
+	ErrOrderAlreadyPaid       = errs.New("order already paid", http.StatusConflict)
+	ErrInvalidTransactionUUID = errs.New("invalid transaction uuid", http.StatusBadRequest)
 )
