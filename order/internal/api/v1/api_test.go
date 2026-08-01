@@ -6,10 +6,9 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
+
+	"errors"
 
 	api "github.com/ekuzm/rocket-factory/order/internal/api/v1"
 	"github.com/ekuzm/rocket-factory/order/internal/api/v1/dto"
@@ -17,7 +16,6 @@ import (
 	"github.com/ekuzm/rocket-factory/order/internal/model"
 	orderDto "github.com/ekuzm/rocket-factory/order/internal/service/dto"
 	"github.com/ekuzm/rocket-factory/order/pkg/testutil"
-	errs "github.com/ekuzm/rocket-factory/platform/pkg/error"
 	orderV1 "github.com/ekuzm/rocket-factory/shared/pkg/openapi/order/v1"
 )
 
@@ -35,16 +33,16 @@ func TestCreateOrder(t *testing.T) {
 		mock func(service *mockOrder.OrderService, args args)
 	}{
 		{
-			name: "ok: parses uuids, calls service, returns response",
+			name: "ok: calls service, returns response",
 			args: args{
 				ctx: context.Background(),
 				req: &orderV1.CreateOrderRequest{
-					UserUUID:  testutil.TestUserUUID.String(),
-					PartUuids: []string{testutil.TestPartUUID.String()},
+					UserUUID:  testutil.TestUserUUID,
+					PartUuids: []uuid.UUID{testutil.TestPartUUID},
 				},
 			},
 			want: &orderV1.CreateOrderResponse{
-				UUID:       testutil.TestOrderUUID.String(),
+				UUID:       testutil.TestOrderUUID,
 				TotalPrice: testutil.TestTotalPrice,
 			},
 			err: nil,
@@ -58,42 +56,12 @@ func TestCreateOrder(t *testing.T) {
 			},
 		},
 		{
-			name: "invalid user uuid: returns ErrInvalidUUIDFormat, no service call",
-			args: args{
-				ctx: context.Background(),
-				req: &orderV1.CreateOrderRequest{
-					UserUUID:  uuid.Invalid.String(),
-					PartUuids: []string{testutil.TestPartUUID.String()},
-				},
-			},
-			want: nil,
-			err:  errs.ErrInvalid,
-			mock: func(service *mockOrder.OrderService, args args) {
-				service.AssertNotCalled(t, "CreateOrder", mock.Anything, mock.Anything)
-			},
-		},
-		{
-			name: "invalid part uuids: returns ErrInvalidUUIDFormat, no service call",
-			args: args{
-				ctx: context.Background(),
-				req: &orderV1.CreateOrderRequest{
-					UserUUID:  testutil.TestUserUUID.String(),
-					PartUuids: []string{uuid.Invalid.String()},
-				},
-			},
-			want: nil,
-			err:  errs.ErrInvalid,
-			mock: func(service *mockOrder.OrderService, args args) {
-				service.AssertNotCalled(t, "CreateOrder", mock.Anything, mock.Anything)
-			},
-		},
-		{
 			name: "service error: wrapped as create order",
 			args: args{
 				ctx: context.Background(),
 				req: &orderV1.CreateOrderRequest{
-					UserUUID:  testutil.TestUserUUID.String(),
-					PartUuids: []string{testutil.TestPartUUID.String()},
+					UserUUID:  testutil.TestUserUUID,
+					PartUuids: []uuid.UUID{testutil.TestPartUUID},
 				},
 			},
 			want: nil,
@@ -143,11 +111,11 @@ func TestGetOrder(t *testing.T) {
 		mock func(service *mockOrder.OrderService, args args)
 	}{
 		{
-			name: "ok: parses uuid, calls service, returns api order",
+			name: "ok: calls service, returns api order",
 			args: args{
 				ctx: context.Background(),
 				params: orderV1.GetOrderParams{
-					OrderUUID: testutil.TestOrderUUID.String(),
+					OrderUUID: testutil.TestOrderUUID,
 				},
 			},
 			want: dto.OrderToAPI(testutil.MakeOrder(t)),
@@ -158,24 +126,11 @@ func TestGetOrder(t *testing.T) {
 			},
 		},
 		{
-			name: "invalid order uuid: returns ErrInvalidUUIDFormat, no service call",
-			args: args{
-				ctx: context.Background(),
-				params: orderV1.GetOrderParams{
-					OrderUUID: uuid.Invalid.String(),
-				},
-			},
-			err: errs.ErrInvalid,
-			mock: func(service *mockOrder.OrderService, args args) {
-				service.AssertNotCalled(t, "GetOrder", mock.Anything, mock.Anything)
-			},
-		},
-		{
 			name: "service error: wrapped as get order",
 			args: args{
 				ctx: context.Background(),
 				params: orderV1.GetOrderParams{
-					OrderUUID: testutil.TestOrderUUID.String(),
+					OrderUUID: testutil.TestOrderUUID,
 				},
 			},
 			err: testutil.ErrService,
@@ -223,11 +178,11 @@ func TestCancelOrder(t *testing.T) {
 		mock func(service *mockOrder.OrderService, args args)
 	}{
 		{
-			name: "ok: parses uuid, calls service, returns 204 no content",
+			name: "ok: calls service, returns 204 no content",
 			args: args{
 				ctx: context.Background(),
 				params: orderV1.CancelOrderParams{
-					OrderUUID: testutil.TestOrderUUID.String(),
+					OrderUUID: testutil.TestOrderUUID,
 				},
 			},
 			want: &orderV1.NoContent{
@@ -240,23 +195,11 @@ func TestCancelOrder(t *testing.T) {
 			},
 		},
 		{
-			name: "invalid order uuid: returns ErrInvalidUUIDFormat, no service call",
-			args: args{
-				ctx: context.Background(),
-				params: orderV1.CancelOrderParams{
-					OrderUUID: uuid.Invalid.String(),
-				},
-			},
-			want: nil,
-			err:  errs.ErrInvalid,
-			mock: func(service *mockOrder.OrderService, args args) {},
-		},
-		{
 			name: "service error: wrapped as cancel order",
 			args: args{
 				ctx: context.Background(),
 				params: orderV1.CancelOrderParams{
-					OrderUUID: testutil.TestOrderUUID.String(),
+					OrderUUID: testutil.TestOrderUUID,
 				},
 			},
 			want: nil,
@@ -307,18 +250,18 @@ func TestPayOrder(t *testing.T) {
 		mock func(service *mockOrder.OrderService, args args)
 	}{
 		{
-			name: "ok: parses uuid, maps payment method, calls service, returns transaction uuid",
+			name: "ok: maps payment method, calls service, returns transaction uuid",
 			args: args{
 				ctx: context.Background(),
 				req: &orderV1.PayOrderRequest{
 					PaymentMethod: orderV1.PaymentMethodCARD,
 				},
 				params: orderV1.PayOrderParams{
-					OrderUUID: testutil.TestOrderUUID.String(),
+					OrderUUID: testutil.TestOrderUUID,
 				},
 			},
 			want: &orderV1.PayOrderResponse{
-				TransactionUUID: testutil.TestTransactionUUID.String(),
+				TransactionUUID: testutil.TestTransactionUUID,
 			},
 			err: nil,
 			mock: func(service *mockOrder.OrderService, args args) {
@@ -328,21 +271,6 @@ func TestPayOrder(t *testing.T) {
 			},
 		},
 		{
-			name: "invalid order uuid: returns ErrInvalidUUIDFormat, no service call",
-			args: args{
-				ctx: context.Background(),
-				req: &orderV1.PayOrderRequest{
-					PaymentMethod: orderV1.PaymentMethodCARD,
-				},
-				params: orderV1.PayOrderParams{
-					OrderUUID: uuid.Invalid.String(),
-				},
-			},
-			want: nil,
-			err:  errs.ErrInvalid,
-			mock: func(service *mockOrder.OrderService, args args) {},
-		},
-		{
 			name: "service error: wrapped as pay order",
 			args: args{
 				ctx: context.Background(),
@@ -350,7 +278,7 @@ func TestPayOrder(t *testing.T) {
 					PaymentMethod: orderV1.PaymentMethodCARD,
 				},
 				params: orderV1.PayOrderParams{
-					OrderUUID: testutil.TestOrderUUID.String(),
+					OrderUUID: testutil.TestOrderUUID,
 				},
 			},
 			want: nil,
@@ -399,122 +327,30 @@ func TestNewError(t *testing.T) {
 		want *orderV1.GenericErrorStatusCode
 	}{
 		{
-			name: "returns nil",
+			name: "ok: api error",
 			args: args{
 				ctx: context.Background(),
-				err: nil,
-			},
-			want: nil,
-		},
-		{
-			name: "returns HTTP status bad request",
-			args: args{
-				ctx: context.Background(),
-				err: errs.ErrInvalid,
+				err: testutil.ErrAPI,
 			},
 			want: &orderV1.GenericErrorStatusCode{
-				StatusCode: http.StatusBadRequest,
+				StatusCode: testutil.ErrAPI.Code,
 				Response: orderV1.GenericError{
-					Code:    orderV1.NewOptInt(http.StatusBadRequest),
-					Message: orderV1.NewOptString(errs.ErrInvalid.Error()),
+					Code:    orderV1.NewOptInt(testutil.ErrAPI.Code),
+					Message: orderV1.NewOptString(testutil.ErrAPI.Msg),
 				},
 			},
 		},
 		{
-			name: "returns HTTP status not found",
+			name: "error: internal server error",
 			args: args{
 				ctx: context.Background(),
-				err: errs.ErrNotFound,
-			},
-			want: &orderV1.GenericErrorStatusCode{
-				StatusCode: http.StatusNotFound,
-				Response: orderV1.GenericError{
-					Code:    orderV1.NewOptInt(http.StatusNotFound),
-					Message: orderV1.NewOptString(errs.ErrNotFound.Error()),
-				},
-			},
-		},
-		{
-			name: "returns HTTP status conflict by status cancelled error",
-			args: args{
-				ctx: context.Background(),
-				err: errs.ErrConflict,
-			},
-			want: &orderV1.GenericErrorStatusCode{
-				StatusCode: http.StatusConflict,
-				Response: orderV1.GenericError{
-					Code:    orderV1.NewOptInt(http.StatusConflict),
-					Message: orderV1.NewOptString(errs.ErrConflict.Error()),
-				},
-			},
-		},
-		{
-			name: "returns HTTP status conflict by status paid error",
-			args: args{
-				ctx: context.Background(),
-				err: errs.ErrConflict,
-			},
-			want: &orderV1.GenericErrorStatusCode{
-				StatusCode: http.StatusConflict,
-				Response: orderV1.GenericError{
-					Code:    orderV1.NewOptInt(http.StatusConflict),
-					Message: orderV1.NewOptString(errs.ErrConflict.Error()),
-				},
-			},
-		},
-		{
-			name: "returns HTTP status internal server error",
-			args: args{
-				ctx: context.Background(),
-				err: testutil.ErrService,
+				err: errors.New("some error"),
 			},
 			want: &orderV1.GenericErrorStatusCode{
 				StatusCode: http.StatusInternalServerError,
 				Response: orderV1.GenericError{
 					Code:    orderV1.NewOptInt(http.StatusInternalServerError),
-					Message: orderV1.NewOptString(testutil.ErrService.Error()),
-				},
-			},
-		},
-		{
-			name: "returns HTTP status bad request from gRPC invalid argument",
-			args: args{
-				ctx: context.Background(),
-				err: status.Error(codes.InvalidArgument, errs.ErrInvalid.Error()),
-			},
-			want: &orderV1.GenericErrorStatusCode{
-				StatusCode: http.StatusBadRequest,
-				Response: orderV1.GenericError{
-					Code:    orderV1.NewOptInt(http.StatusBadRequest),
-					Message: orderV1.NewOptString(errs.ErrInvalid.Error()),
-				},
-			},
-		},
-		{
-			name: "returns HTTP status not found from gRPC not found",
-			args: args{
-				ctx: context.Background(),
-				err: status.Error(codes.NotFound, errs.ErrNotFound.Error()),
-			},
-			want: &orderV1.GenericErrorStatusCode{
-				StatusCode: http.StatusNotFound,
-				Response: orderV1.GenericError{
-					Code:    orderV1.NewOptInt(http.StatusNotFound),
-					Message: orderV1.NewOptString(errs.ErrNotFound.Error()),
-				},
-			},
-		},
-		{
-			name: "returns HTTP status internal server error",
-			args: args{
-				ctx: context.Background(),
-				err: status.Error(codes.Internal, testutil.ErrService.Error()),
-			},
-			want: &orderV1.GenericErrorStatusCode{
-				StatusCode: http.StatusInternalServerError,
-				Response: orderV1.GenericError{
-					Code:    orderV1.NewOptInt(http.StatusInternalServerError),
-					Message: orderV1.NewOptString(testutil.ErrService.Error()),
+					Message: orderV1.NewOptString("internal server error"),
 				},
 			},
 		},
@@ -530,14 +366,7 @@ func TestNewError(t *testing.T) {
 
 			resp := api.NewError(test.args.ctx, test.args.err)
 
-			if resp != nil {
-				require.NotNil(t, resp)
-				require.Equal(t, test.want, resp)
-
-				return
-			}
-
-			require.Nil(t, resp)
+			require.Equal(t, resp, test.want)
 		})
 	}
 }

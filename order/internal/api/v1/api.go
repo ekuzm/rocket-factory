@@ -4,18 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"net/http"
 
 	"github.com/google/uuid"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 
 	"github.com/ekuzm/rocket-factory/order/internal/api/v1/dto"
 	"github.com/ekuzm/rocket-factory/order/internal/model"
 	orderDto "github.com/ekuzm/rocket-factory/order/internal/service/dto"
 	errs "github.com/ekuzm/rocket-factory/platform/pkg/error"
-	"github.com/ekuzm/rocket-factory/platform/pkg/uuidx"
 	orderV1 "github.com/ekuzm/rocket-factory/shared/pkg/openapi/order/v1"
 )
 
@@ -38,36 +34,16 @@ func New(service OrderService) *api {
 }
 
 func (a *api) CreateOrder(ctx context.Context, req *orderV1.CreateOrderRequest) (*orderV1.CreateOrderResponse, error) {
-	userUUID, err := uuid.Parse(req.UserUUID)
-	if err != nil {
-		slog.Warn("user uuid parse failed", "userUUID", req.UserUUID, "error", err)
-
-		return nil, fmt.Errorf("user UUID: %w", errs.ErrInvalid)
-	}
-	partUUIDs, err := uuidx.Parse(req.PartUuids)
-	if err != nil {
-		slog.Warn("part uuids parse failed", "error", err)
-
-		return nil, fmt.Errorf("part UUIDs: %w", errs.ErrInvalid)
-	}
-
-	summary, err := a.service.CreateOrder(ctx, userUUID, partUUIDs)
+	summary, err := a.service.CreateOrder(ctx, req.UserUUID, req.PartUuids)
 	if err != nil {
 		return nil, fmt.Errorf("create order: %w", err)
 	}
 
-	return &orderV1.CreateOrderResponse{UUID: summary.OrderUUID.String(), TotalPrice: summary.TotalPrice}, nil
+	return &orderV1.CreateOrderResponse{UUID: summary.OrderUUID, TotalPrice: summary.TotalPrice}, nil
 }
 
 func (a *api) GetOrder(ctx context.Context, params orderV1.GetOrderParams) (*orderV1.Order, error) {
-	uuid, err := uuid.Parse(params.OrderUUID)
-	if err != nil {
-		slog.Warn("order uuid parse failed", "orderUUID", params.OrderUUID, "error", err)
-
-		return nil, fmt.Errorf("order UUID: %w", errs.ErrInvalid)
-	}
-
-	order, err := a.service.GetOrder(ctx, uuid)
+	order, err := a.service.GetOrder(ctx, params.OrderUUID)
 	if err != nil {
 		return nil, fmt.Errorf("get order: %w", err)
 	}
@@ -76,14 +52,7 @@ func (a *api) GetOrder(ctx context.Context, params orderV1.GetOrderParams) (*ord
 }
 
 func (a *api) CancelOrder(ctx context.Context, params orderV1.CancelOrderParams) (*orderV1.NoContent, error) {
-	uuid, err := uuid.Parse(params.OrderUUID)
-	if err != nil {
-		slog.Warn("order uuid parse failed", "orderUUID", params.OrderUUID, "error", err)
-
-		return nil, fmt.Errorf("order UUID: %w", errs.ErrInvalid)
-	}
-
-	err = a.service.CancelOrder(ctx, uuid)
+	err := a.service.CancelOrder(ctx, params.OrderUUID)
 	if err != nil {
 		return nil, fmt.Errorf("cancel order: %w", err)
 	}
@@ -92,19 +61,12 @@ func (a *api) CancelOrder(ctx context.Context, params orderV1.CancelOrderParams)
 }
 
 func (a *api) PayOrder(ctx context.Context, req *orderV1.PayOrderRequest, params orderV1.PayOrderParams) (*orderV1.PayOrderResponse, error) {
-	uuid, err := uuid.Parse(params.OrderUUID)
-	if err != nil {
-		slog.Warn("order uuid parse failed", "orderUUID", params.OrderUUID, "error", err)
-
-		return nil, fmt.Errorf("order UUID: %w", errs.ErrInvalid)
-	}
-
-	transactionUUID, err := a.service.PayOrder(ctx, uuid, dto.PaymentMethodToModel[req.PaymentMethod])
+	transactionUUID, err := a.service.PayOrder(ctx, params.OrderUUID, dto.PaymentMethodToModel[req.PaymentMethod])
 	if err != nil {
 		return nil, fmt.Errorf("pay order: %w", err)
 	}
 
-	return &orderV1.PayOrderResponse{TransactionUUID: transactionUUID.String()}, nil
+	return &orderV1.PayOrderResponse{TransactionUUID: transactionUUID}, nil
 }
 
 func (a *api) Ping(ctx context.Context) error {
@@ -112,43 +74,22 @@ func (a *api) Ping(ctx context.Context) error {
 }
 
 func (a *api) NewError(ctx context.Context, err error) *orderV1.GenericErrorStatusCode {
-	if err == nil {
-		return nil
-	}
-
-	var (
-		code    int
-		message string
-	)
-
-	status, ok := status.FromError(err)
-	if !ok {
-		switch {
-		case errors.Is(err, errs.ErrInvalid):
-			code, message = http.StatusBadRequest, err.Error()
-		case errors.Is(err, errs.ErrNotFound):
-			code, message = http.StatusNotFound, err.Error()
-		case errors.Is(err, errs.ErrConflict):
-			code, message = http.StatusConflict, err.Error()
-		default:
-			code, message = http.StatusInternalServerError, err.Error()
-		}
-	} else {
-		switch status.Code() {
-		case codes.InvalidArgument:
-			code, message = http.StatusBadRequest, status.Message()
-		case codes.NotFound:
-			code, message = http.StatusNotFound, status.Message()
-		default:
-			code, message = http.StatusInternalServerError, status.Message()
+	var apiError *errs.APIError
+	if errors.As(err, &apiError) {
+		return &orderV1.GenericErrorStatusCode{
+			StatusCode: apiError.Code,
+			Response: orderV1.GenericError{
+				Code:    orderV1.NewOptInt(apiError.Code),
+				Message: orderV1.NewOptString(apiError.Msg),
+			},
 		}
 	}
 
 	return &orderV1.GenericErrorStatusCode{
-		StatusCode: code,
+		StatusCode: http.StatusInternalServerError,
 		Response: orderV1.GenericError{
-			Code:    orderV1.NewOptInt(code),
-			Message: orderV1.NewOptString(message),
+			Code:    orderV1.NewOptInt(http.StatusInternalServerError),
+			Message: orderV1.NewOptString("internal server error"),
 		},
 	}
 }
