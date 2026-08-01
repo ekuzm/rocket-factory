@@ -3,6 +3,7 @@ syntax = "proto3";
 package inventory.v1;
 
 import "google/protobuf/timestamp.proto";
+import "validate/validate.proto";
 
 option go_package = "github.com/ekuzm/rocket-factory/shared/pkg/proto/inventory/v1;inventory_v1";
 
@@ -11,17 +12,14 @@ service InventoryService {
   rpc ListParts(ListPartsRequest) returns (ListPartsResponse);
 }
 
-// GetPartRequest contains the ID of the part to retrieve.
 message GetPartRequest {
   string uuid = 1;
 }
 
-// GetPartResponse contains the requested part information.
 message GetPartResponse {
   Part part = 1;
 }
 
-// Part describes a single part in the inventory.
 message Part {
   string uuid = 1;
   string name = 2;
@@ -37,7 +35,6 @@ message Part {
   google.protobuf.Timestamp updated_at = 12;
 }
 
-// Category represents the classification of a part.
 enum Category {
   CATEGORY_UNSPECIFIED = 0;
   CATEGORY_ENGINE = 1;
@@ -46,7 +43,6 @@ enum Category {
   CATEGORY_WING = 4;
 }
 
-// Dimensions represent the physical size of a part.
 message Dimensions {
   double length = 1;
   double width = 2;
@@ -54,14 +50,12 @@ message Dimensions {
   double weight = 4;
 }
 
-// Manufacturer contains information about who produced the part.
 message Manufacturer {
   string name = 1;
   string country = 2;
   string website = 3;
 }
 
-// Value describes the monetary value of the part.
 message Value {
   oneof value {
     string string_value = 1;
@@ -71,17 +65,14 @@ message Value {
   }
 }
 
-// ListPartsRequest contains filters for listing parts.
 message ListPartsRequest {
   PartsFilter filter = 1;
 }
 
-// ListPartsResponse contains a list of parts.
 message ListPartsResponse {
   repeated Part parts = 1;
 }
 
-// PartsFilter specifies criteria for filtering parts.
 message PartsFilter {
   repeated string uuids = 1;
   repeated string names = 2;

@@ -1,0 +1,30 @@
+lint:
+  use:
+    - DEFAULT
+  enum_zero_value_suffix: UNSPECIFIED
+  service_suffix: Service
+  ignore:
+    - github.com
+
+deps:
+  - github.com/googleapis/googleapis
+generate:
+  inputs:
+    - directory: "inventory"
+    - directory: "payment"
+
+  plugins:
+    - name: go
+      out: ../pkg/proto
+      opts:
+        paths: source_relative
+    - name: go-grpc
+      out: ../pkg/proto
+      opts:
+        paths: source_relative
+        require_unimplemented_servers: false
+  use:
+    - directory_same_package
+    - package_defined
+    - field_lower_snake_case
+    - message_pascal_case
