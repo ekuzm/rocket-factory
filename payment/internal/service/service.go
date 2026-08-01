@@ -8,8 +8,8 @@ import (
 	"github.com/google/uuid"
 
 	api "github.com/ekuzm/rocket-factory/payment/internal/api/v1"
+	errs "github.com/ekuzm/rocket-factory/payment/internal/error"
 	"github.com/ekuzm/rocket-factory/payment/internal/model"
-	errs "github.com/ekuzm/rocket-factory/platform/pkg/error"
 )
 
 var _ api.PaymentService = (*service)(nil)
@@ -22,10 +22,7 @@ func New() *service {
 
 func (s *service) PayOrder(ctx context.Context, orderUUID uuid.UUID, paymentMethod model.PaymentMethod) (uuid.UUID, error) {
 	if paymentMethod == model.PaymentMethodUnknown {
-		err := fmt.Errorf("pay order: %w", errs.ErrInvalid)
-		slog.Warn("payment rejected", "orderUUID", orderUUID, "error", err)
-
-		return uuid.Nil, err
+		return uuid.Nil, fmt.Errorf("pay order: %w", errs.ErrInvalidPaymentMethod)
 	}
 
 	transactionUUID := uuid.New()

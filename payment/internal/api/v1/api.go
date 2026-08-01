@@ -3,13 +3,12 @@ package v1
 import (
 	"context"
 	"fmt"
-	"log/slog"
 
 	"github.com/google/uuid"
 
 	"github.com/ekuzm/rocket-factory/payment/internal/api/v1/dto"
+	errs "github.com/ekuzm/rocket-factory/payment/internal/error"
 	"github.com/ekuzm/rocket-factory/payment/internal/model"
-	errs "github.com/ekuzm/rocket-factory/platform/pkg/error"
 	paymentV1 "github.com/ekuzm/rocket-factory/shared/pkg/proto/payment/v1"
 )
 
@@ -31,9 +30,7 @@ func New(service PaymentService) *api {
 func (a *api) PayOrder(ctx context.Context, req *paymentV1.PayOrderRequest) (*paymentV1.PayOrderResponse, error) {
 	orderUUID, err := uuid.Parse(req.Uuid)
 	if err != nil {
-		slog.Warn("order uuid parse failed", "orderUUID", req.Uuid, "error", err)
-
-		return nil, fmt.Errorf("parse order UUID: %w", errs.ErrInvalid)
+		return nil, errs.ErrInvalidOrderUUID
 	}
 
 	transactionUUID, err := a.service.PayOrder(ctx, orderUUID, dto.PaymentMethodToModel[req.PaymentMethod])
