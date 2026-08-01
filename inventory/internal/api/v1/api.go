@@ -3,13 +3,12 @@ package v1
 import (
 	"context"
 	"fmt"
-	"log/slog"
 
 	"github.com/google/uuid"
 
 	"github.com/ekuzm/rocket-factory/inventory/internal/api/v1/dto"
+	errs "github.com/ekuzm/rocket-factory/inventory/internal/error"
 	"github.com/ekuzm/rocket-factory/inventory/internal/model"
-	errs "github.com/ekuzm/rocket-factory/platform/pkg/error"
 	inventoryV1 "github.com/ekuzm/rocket-factory/shared/pkg/proto/inventory/v1"
 )
 
@@ -32,14 +31,12 @@ func New(service InventoryService) *api {
 func (a *api) GetPart(ctx context.Context, req *inventoryV1.GetPartRequest) (*inventoryV1.GetPartResponse, error) {
 	uuid, err := uuid.Parse(req.Uuid)
 	if err != nil {
-		slog.Warn("part uuid parse failed", "partUUID", req.Uuid, "error", err)
-
-		return nil, fmt.Errorf("parse part uuid: %w", errs.ErrInvalid)
+		return nil, errs.ErrInvalidPartUUID
 	}
 
 	part, err := a.service.GetPart(ctx, uuid)
 	if err != nil {
-		return nil, err // error handling in mapping errors interceptor
+		return nil, err
 	}
 
 	return &inventoryV1.GetPartResponse{Part: dto.PartToAPI(part)}, nil
@@ -48,8 +45,6 @@ func (a *api) GetPart(ctx context.Context, req *inventoryV1.GetPartRequest) (*in
 func (a *api) ListParts(ctx context.Context, req *inventoryV1.ListPartsRequest) (*inventoryV1.ListPartsResponse, error) {
 	filter, err := dto.FilterToModel(req.Filter)
 	if err != nil {
-		slog.Warn("api filter convert failed", "error", err)
-
 		return nil, fmt.Errorf("convert filter to model: %w", err)
 	}
 

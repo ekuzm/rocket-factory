@@ -3,13 +3,12 @@ package service
 import (
 	"context"
 	"fmt"
-	"log/slog"
 
 	"github.com/google/uuid"
 
 	api "github.com/ekuzm/rocket-factory/inventory/internal/api/v1"
+	errs "github.com/ekuzm/rocket-factory/inventory/internal/error"
 	"github.com/ekuzm/rocket-factory/inventory/internal/model"
-	errs "github.com/ekuzm/rocket-factory/platform/pkg/error"
 )
 
 type InventoryRepository interface {
@@ -32,8 +31,6 @@ func New(repository InventoryRepository) *service {
 func (s *service) GetPart(ctx context.Context, uuid uuid.UUID) (part model.Part, err error) {
 	part, err = s.repository.GetByUUID(ctx, uuid)
 	if err != nil {
-		slog.Warn("part load failed", "partUUID", uuid, "error", err)
-
 		return model.Part{}, fmt.Errorf("get part: %w", err)
 	}
 
@@ -43,15 +40,11 @@ func (s *service) GetPart(ctx context.Context, uuid uuid.UUID) (part model.Part,
 func (s *service) ListParts(ctx context.Context, filter model.Filter) (parts []model.Part, err error) {
 	parts, err = s.repository.GetAllByFilter(ctx, filter)
 	if err != nil {
-		slog.Error("parts list failed", "error", err)
-
 		return nil, fmt.Errorf("list parts: %w", err)
 	}
 
 	if len(parts) != len(filter.UUIDs) && len(filter.UUIDs) > 0 {
-		slog.Warn("parts filter mismatch")
-
-		return nil, errs.ErrNotFound
+		return nil, fmt.Errorf("some parts: %w", errs.ErrPartNotFound)
 	}
 
 	return parts, nil

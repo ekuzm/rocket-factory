@@ -13,11 +13,11 @@ import (
 	"go.mongodb.org/mongo-driver/mongo/options"
 
 	"github.com/ekuzm/rocket-factory/inventory/internal/config"
+	errs "github.com/ekuzm/rocket-factory/inventory/internal/error"
 	"github.com/ekuzm/rocket-factory/inventory/internal/model"
 	"github.com/ekuzm/rocket-factory/inventory/internal/repository/mongo/entity"
 	"github.com/ekuzm/rocket-factory/inventory/internal/service"
 	"github.com/ekuzm/rocket-factory/inventory/pkg/fixtures"
-	errs "github.com/ekuzm/rocket-factory/platform/pkg/error"
 )
 
 var _ service.InventoryRepository = (*repository)(nil)
@@ -44,8 +44,6 @@ func New(ctx context.Context, db *mongo.Database) *repository {
 	defer cancel()
 
 	if _, err := collection.Indexes().CreateOne(ctx, indexModel); err != nil {
-		slog.Error("parts index create failed", "error", err)
-
 		panic("failed to create index" + err.Error())
 	}
 
@@ -88,8 +86,6 @@ func (r *repository) Save(ctx context.Context, parts []model.Part) ([]primitive.
 
 	res, err := r.collection.InsertMany(ctx, docs)
 	if err != nil {
-		slog.Error("parts insert failed", "error", err)
-
 		return nil, fmt.Errorf("insert parts into collection: %w", err)
 	}
 
@@ -107,10 +103,8 @@ func (r *repository) GetByUUID(ctx context.Context, uuid uuid.UUID) (model.Part,
 	err := r.collection.FindOne(ctx, bson.M{entity.PartsCollectionFieldUUID: uuid}).Decode(&part)
 	if err != nil {
 		if errors.Is(err, mongo.ErrNoDocuments) {
-			return model.Part{}, errs.ErrNotFound
+			return model.Part{}, errs.ErrPartNotFound
 		}
-
-		slog.Error("part decode failed", "partUUID", uuid, "error", err)
 
 		return model.Part{}, fmt.Errorf("decode mongodb document into part model: %w", err)
 	}
@@ -123,8 +117,6 @@ func (r *repository) GetAllByFilter(ctx context.Context, filter model.Filter) ([
 
 	cursor, err := r.collection.Find(ctx, mongoFilter)
 	if err != nil {
-		slog.Error("parts find failed", "error", err)
-
 		return nil, fmt.Errorf("find parts by filter: %w", err)
 	}
 	defer func() {
@@ -135,8 +127,6 @@ func (r *repository) GetAllByFilter(ctx context.Context, filter model.Filter) ([
 
 	var parts []entity.PartDocument
 	if err = cursor.All(ctx, &parts); err != nil {
-		slog.Error("parts decode failed", "error", err)
-
 		return nil, fmt.Errorf("maps documents with part objects: %w", err)
 	}
 
