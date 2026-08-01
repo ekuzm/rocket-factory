@@ -5,15 +5,14 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"log/slog"
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	errs "github.com/ekuzm/rocket-factory/order/internal/error"
 	"github.com/ekuzm/rocket-factory/order/internal/model"
 	"github.com/ekuzm/rocket-factory/order/internal/repository/postgres/entity"
-	errs "github.com/ekuzm/rocket-factory/platform/pkg/error"
 )
 
 type repository struct {
@@ -35,8 +34,6 @@ func (r *repository) Save(ctx context.Context, order model.Order) error {
 		Values(row.Values()...)
 
 	if _, err := r.pool.Exec(ctx, insertBuilder); err != nil {
-		slog.Error("order save failed", "orderUUID", order.UUID, "error", err)
-
 		return fmt.Errorf("execute insert query into orders table: %w", err)
 	}
 
@@ -53,20 +50,14 @@ func (r *repository) GetByUUID(ctx context.Context, uuid uuid.UUID) (model.Order
 
 	if err := r.pool.Get(ctx, &row, selectBuilder); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			slog.Warn("order load missed", "orderUUID", uuid)
-
-			return model.Order{}, fmt.Errorf("order: %w", errs.ErrNotFound)
+			return model.Order{}, fmt.Errorf("order: %w", errs.ErrOrderNotFound)
 		}
-
-		slog.Error("order load failed", "orderUUID", uuid, "error", err)
 
 		return model.Order{}, fmt.Errorf("execute select query from orders table: %w", err)
 	}
 
 	order, err := entity.OrderToModel(row)
 	if err != nil {
-		slog.Error("order convert failed", "orderUUID", uuid, "error", err)
-
 		return model.Order{}, fmt.Errorf("entity to model: %w", err)
 	}
 
@@ -88,15 +79,11 @@ func (r *repository) Update(ctx context.Context, uuid uuid.UUID, info model.Orde
 
 	res, err := r.pool.Exec(ctx, updateBuilder)
 	if err != nil {
-		slog.Error("order update failed", "orderUUID", uuid, "error", err)
-
 		return fmt.Errorf("execute update orders table: %w", err)
 	}
 
 	if res.RowsAffected() == 0 {
-		slog.Warn("order update missed", "orderUUID", uuid)
-
-		return fmt.Errorf("order: %w", errs.ErrNotFound)
+		return fmt.Errorf("order: %w", errs.ErrOrderNotFound)
 	}
 
 	return nil

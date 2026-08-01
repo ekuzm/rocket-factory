@@ -7,8 +7,8 @@ import (
 
 	"github.com/google/uuid"
 
+	errs "github.com/ekuzm/rocket-factory/order/internal/error"
 	"github.com/ekuzm/rocket-factory/order/internal/model"
-	errs "github.com/ekuzm/rocket-factory/platform/pkg/error"
 	paymentV1 "github.com/ekuzm/rocket-factory/shared/pkg/proto/payment/v1"
 )
 
@@ -39,7 +39,7 @@ func (a *adapter) PayOrder(ctx context.Context, orderUUID uuid.UUID, paymentMeth
 	if err != nil {
 		slog.Error("transaction uuid parse failed", "transactionUUID", resp.TransactionUuid, "error", err)
 
-		return uuid.Nil, fmt.Errorf("transaction UUID: %w", errs.ErrInvalid)
+		return uuid.Nil, fmt.Errorf("transaction UUID: %w", errs.ErrInvalidTransactionUUID)
 	}
 
 	return transactionUUID, nil

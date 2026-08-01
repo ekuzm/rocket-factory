@@ -37,5 +37,5 @@ type Status int
 const (
 	StatusPendingPayment Status = iota
 	StatusPaid
-	StatusCancelled
+	StatusCanceled
 )

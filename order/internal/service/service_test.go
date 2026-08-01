@@ -8,13 +8,13 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	errs "github.com/ekuzm/rocket-factory/order/internal/error"
 	"github.com/ekuzm/rocket-factory/order/internal/model"
 	"github.com/ekuzm/rocket-factory/order/internal/model/supplier"
 	"github.com/ekuzm/rocket-factory/order/internal/service"
 	dto "github.com/ekuzm/rocket-factory/order/internal/service/dto"
 	mockOrder "github.com/ekuzm/rocket-factory/order/internal/service/mock"
 	"github.com/ekuzm/rocket-factory/order/pkg/testutil"
-	errs "github.com/ekuzm/rocket-factory/platform/pkg/error"
 )
 
 func TestCreateOrder(t *testing.T) {
@@ -187,9 +187,9 @@ func TestGetByUUID(t *testing.T) {
 				orderUUID: testutil.TestOrderUUID,
 			},
 			want: model.Order{},
-			err:  errs.ErrNotFound,
+			err:  errs.ErrOrderNotFound,
 			mock: func(repo *mockOrder.OrderRepository, args args) {
-				repo.On("GetByUUID", args.ctx, args.orderUUID).Once().Return(model.Order{}, errs.ErrNotFound)
+				repo.On("GetByUUID", args.ctx, args.orderUUID).Once().Return(model.Order{}, errs.ErrOrderNotFound)
 			},
 		},
 	}
@@ -250,7 +250,7 @@ func TestCancelOrder(t *testing.T) {
 				)
 				repo.On("GetByUUID", args.ctx, args.orderUUID).Once().Return(order, nil)
 
-				order.Info.Status = model.StatusCancelled
+				order.Info.Status = model.StatusCanceled
 
 				repo.On("Update", args.ctx, args.orderUUID, order.Info).Once().Return(nil)
 			},
@@ -273,15 +273,15 @@ func TestCancelOrder(t *testing.T) {
 			},
 		},
 		{
-			name: "already cancelled: returns ErrStatusCancelled, no update",
+			name: "already canceled: returns ErrStatusCanceled, no update",
 			args: args{
 				ctx:       context.Background(),
 				orderUUID: testutil.TestOrderUUID,
 			},
-			err: errs.ErrConflict,
+			err: errs.ErrOrderAlreadyCanceled,
 			mock: func(repo *mockOrder.OrderRepository, manager *mockOrder.TransactionManager, args args) {
 				order := testutil.MakeOrder(t)
-				order.Info.Status = model.StatusCancelled
+				order.Info.Status = model.StatusCanceled
 
 				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(
 					func(ctx context.Context, callback func(ctx context.Context) error) error {
@@ -298,7 +298,7 @@ func TestCancelOrder(t *testing.T) {
 				ctx:       context.Background(),
 				orderUUID: testutil.TestOrderUUID,
 			},
-			err: errs.ErrConflict,
+			err: errs.ErrOrderAlreadyPaid,
 			mock: func(repo *mockOrder.OrderRepository, manager *mockOrder.TransactionManager, args args) {
 				order := testutil.MakeOrder(t)
 				order.Info.Status = model.StatusPaid
@@ -329,7 +329,7 @@ func TestCancelOrder(t *testing.T) {
 				)
 				repo.On("GetByUUID", args.ctx, args.orderUUID).Once().Return(order, nil)
 
-				order.Info.Status = model.StatusCancelled
+				order.Info.Status = model.StatusCanceled
 
 				repo.On("Update", args.ctx, args.orderUUID, order.Info).Once().Return(testutil.ErrRepository)
 			},
@@ -423,17 +423,17 @@ func TestPayOrder(t *testing.T) {
 			},
 		},
 		{
-			name: "already cancelled: returns ErrStatusCancelled, no payment, no update",
+			name: "already canceled: returns ErrStatusCanceled, no payment, no update",
 			args: args{
 				ctx:           context.Background(),
 				orderUUID:     testutil.TestOrderUUID,
 				paymentMethod: model.PaymentMethodCard,
 			},
 			want: uuid.Nil,
-			err:  errs.ErrConflict,
+			err:  errs.ErrOrderAlreadyCanceled,
 			mock: func(repo *mockOrder.OrderRepository, port *mockOrder.PaymentPort, manager *mockOrder.TransactionManager, args args) {
 				order := testutil.MakeOrder(t)
-				order.Info.Status = model.StatusCancelled
+				order.Info.Status = model.StatusCanceled
 
 				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(
 					func(ctx context.Context, callback func(ctx context.Context) error) error {
@@ -453,7 +453,7 @@ func TestPayOrder(t *testing.T) {
 				paymentMethod: model.PaymentMethodCard,
 			},
 			want: uuid.Nil,
-			err:  errs.ErrConflict,
+			err:  errs.ErrOrderAlreadyPaid,
 			mock: func(repo *mockOrder.OrderRepository, port *mockOrder.PaymentPort, manager *mockOrder.TransactionManager, args args) {
 				order := testutil.MakeOrder(t)
 				order.Info.Status = model.StatusPaid

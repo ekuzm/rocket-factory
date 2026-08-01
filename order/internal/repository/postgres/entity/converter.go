@@ -22,7 +22,7 @@ var paymentMethodToSchema = map[model.PaymentMethod]PaymentMethod{
 var statusToModel = map[Status]model.Status{
 	StatusPendingPayment: model.StatusPendingPayment,
 	StatusPaid:           model.StatusPaid,
-	StatusCancelled:      model.StatusCancelled,
+	StatusCanceled:       model.StatusCanceled,
 }
 
 var paymentMethodToModel = map[PaymentMethod]model.PaymentMethod{
@@ -36,7 +36,7 @@ var paymentMethodToModel = map[PaymentMethod]model.PaymentMethod{
 var statusToSchema = map[model.Status]Status{
 	model.StatusPendingPayment: StatusPendingPayment,
 	model.StatusPaid:           StatusPaid,
-	model.StatusCancelled:      StatusCancelled,
+	model.StatusCanceled:       StatusCanceled,
 }
 
 func OrderToEntity(order model.Order) OrderRow {

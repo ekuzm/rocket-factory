@@ -10,9 +10,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/samber/lo"
 
+	errs "github.com/ekuzm/rocket-factory/order/internal/error"
 	"github.com/ekuzm/rocket-factory/order/internal/model"
 	"github.com/ekuzm/rocket-factory/order/internal/service"
-	errs "github.com/ekuzm/rocket-factory/platform/pkg/error"
 )
 
 var _ service.OrderRepository = (*repository)(nil)
@@ -52,7 +52,7 @@ func (r *repository) GetByUUID(_ context.Context, uuid uuid.UUID) (model.Order, 
 	if !ok {
 		slog.Warn("order load missed", "orderUUID", uuid)
 
-		return model.Order{}, fmt.Errorf("order: %w", errs.ErrNotFound)
+		return model.Order{}, fmt.Errorf("order: %w", errs.ErrOrderNotFound)
 	}
 
 	return order, nil
@@ -66,7 +66,7 @@ func (r *repository) Update(_ context.Context, uuid uuid.UUID, info model.OrderI
 	if !ok {
 		slog.Warn("order update missed", "orderUUID", uuid)
 
-		return fmt.Errorf("order: %w", errs.ErrNotFound)
+		return fmt.Errorf("order: %w", errs.ErrOrderNotFound)
 	}
 
 	order.Info = info

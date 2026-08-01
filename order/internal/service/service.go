@@ -9,10 +9,10 @@ import (
 	"github.com/google/uuid"
 
 	api "github.com/ekuzm/rocket-factory/order/internal/api/v1"
+	errs "github.com/ekuzm/rocket-factory/order/internal/error"
 	"github.com/ekuzm/rocket-factory/order/internal/model"
 	"github.com/ekuzm/rocket-factory/order/internal/model/supplier"
 	"github.com/ekuzm/rocket-factory/order/internal/service/dto"
-	errs "github.com/ekuzm/rocket-factory/platform/pkg/error"
 )
 
 type OrderRepository interface {
@@ -59,8 +59,6 @@ func New(
 func (s *service) CreateOrder(ctx context.Context, userUUID uuid.UUID, partUUIDs uuid.UUIDs) (summary dto.Summary, err error) {
 	parts, err := s.inventoryPort.ListParts(ctx, supplier.Filter{UUIDs: partUUIDs})
 	if err != nil {
-		slog.Error("order parts list failed", "error", err)
-
 		return dto.Summary{}, fmt.Errorf("inventory port: %w", err)
 	}
 
@@ -83,9 +81,7 @@ func (s *service) CreateOrder(ctx context.Context, userUUID uuid.UUID, partUUIDs
 
 	err = s.manager.Wrap(ctx, func(ctx context.Context) error {
 		if err := s.repository.Save(ctx, order); err != nil {
-			slog.Error("order save failed", "orderUUID", order.UUID, "error", err)
-
-			return fmt.Errorf("repository: %w", err)
+			return fmt.Errorf("save order: %w", err)
 		}
 
 		return nil
@@ -112,28 +108,20 @@ func (s *service) CancelOrder(ctx context.Context, uuid uuid.UUID) (err error) {
 	err = s.manager.Wrap(ctx, func(ctx context.Context) error {
 		order, err := s.repository.GetByUUID(ctx, uuid)
 		if err != nil {
-			slog.Warn("order load failed", "orderUUID", uuid, "error", err)
-
 			return fmt.Errorf("repository: %w", err)
 		}
 
-		if order.Info.Status == model.StatusCancelled {
-			slog.Warn("order already cancelled", "orderUUID", uuid)
-
-			return fmt.Errorf("order already cancelled: %w", errs.ErrConflict)
+		if order.Info.Status == model.StatusCanceled {
+			return errs.ErrOrderAlreadyCanceled
 		}
 
 		if order.Info.Status == model.StatusPaid {
-			slog.Warn("order already paid", "orderUUID", uuid)
-
-			return fmt.Errorf("order already paid: %w", errs.ErrConflict)
+			return errs.ErrOrderAlreadyPaid
 		}
 
-		order.Info.Status = model.StatusCancelled
+		order.Info.Status = model.StatusCanceled
 
 		if err = s.repository.Update(ctx, uuid, order.Info); err != nil {
-			slog.Warn("order status update failed", "orderUUID", uuid, "error", err)
-
 			return fmt.Errorf("repository: %w", err)
 		}
 
@@ -150,27 +138,19 @@ func (s *service) PayOrder(ctx context.Context, orderUUID uuid.UUID, paymentMeth
 	err = s.manager.Wrap(ctx, func(ctx context.Context) error {
 		order, err := s.repository.GetByUUID(ctx, orderUUID)
 		if err != nil {
-			slog.Warn("order load failed", "orderUUID", orderUUID, "error", err)
-
 			return fmt.Errorf("repository: %w", err)
 		}
 
-		if order.Info.Status == model.StatusCancelled {
-			slog.Warn("order already cancelled", "orderUUID", orderUUID)
-
-			return fmt.Errorf("order already cancelled: %w", errs.ErrConflict)
+		if order.Info.Status == model.StatusCanceled {
+			return errs.ErrOrderAlreadyCanceled
 		}
 
 		if order.Info.Status == model.StatusPaid {
-			slog.Warn("order already paid", "orderUUID", orderUUID)
-
-			return fmt.Errorf("order already paid: %w", errs.ErrConflict)
+			return errs.ErrOrderAlreadyPaid
 		}
 
 		transactionUUID, err = s.paymentPort.PayOrder(ctx, orderUUID, paymentMethod)
 		if err != nil {
-			slog.Error("payment call failed", "orderUUID", orderUUID, "error", err)
-
 			return fmt.Errorf("payment port: %w", err)
 		}
 
@@ -179,8 +159,6 @@ func (s *service) PayOrder(ctx context.Context, orderUUID uuid.UUID, paymentMeth
 		order.Info.TransactionUUID = transactionUUID
 
 		if err = s.repository.Update(ctx, orderUUID, order.Info); err != nil {
-			slog.Warn("order status update failed", "orderUUID", orderUUID, "error", err)
-
 			return fmt.Errorf("repository: %w", err)
 		}
 

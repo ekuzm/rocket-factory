@@ -54,7 +54,7 @@ type Status string
 const (
 	StatusPendingPayment Status = "pending_payment"
 	StatusPaid           Status = "paid"
-	StatusCancelled      Status = "cancelled"
+	StatusCanceled       Status = "canceled"
 )
 
 type PaymentMethod string

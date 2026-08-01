@@ -1,9 +1,17 @@
 package error
 
-import "errors"
+type APIError struct {
+	Msg  string
+	Code int
+}
 
-var (
-	ErrNotFound = errors.New("not found")
-	ErrInvalid  = errors.New("invalid")
-	ErrConflict = errors.New("conflict")
-)
+func (ae *APIError) Error() string {
+	return ae.Msg
+}
+
+func NewAPIError(msg string, code int) *APIError {
+	return &APIError{
+		Msg:  msg,
+		Code: code,
+	}
+}

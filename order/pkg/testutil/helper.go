@@ -2,6 +2,7 @@ package testutil
 
 import (
 	"errors"
+	"net/http"
 	"slices"
 	"testing"
 	"time"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/ekuzm/rocket-factory/order/internal/model"
 	"github.com/ekuzm/rocket-factory/order/internal/model/supplier"
+	errs "github.com/ekuzm/rocket-factory/platform/pkg/error"
 )
 
 var (
@@ -28,6 +30,7 @@ const (
 )
 
 var (
+	ErrAPI           = errs.NewAPIError("api error", http.StatusTeapot)
 	ErrService       = errors.New("order service error")
 	ErrRepository    = errors.New("order repository error")
 	ErrInventoryPort = errors.New("inventory port error")
