@@ -18,14 +18,22 @@ func RequestLogger() grpc.UnaryServerInterceptor {
 		start := time.Now()
 		resp, err := handler(ctx, req)
 		duration := time.Since(start)
-
 		if err != nil {
-			slog.Warn("grpc request finished", "method", info.FullMethod, "duration", duration, "error", err)
+			slog.Warn(
+				"grpc request finished",
+				slog.String("method", info.FullMethod),
+				slog.Duration("duration", duration),
+				slog.Any("error", err),
+			)
 
 			return resp, err
 		}
 
-		slog.Debug("grpc request finished", "method", info.FullMethod, "duration", duration)
+		slog.Debug(
+			"grpc request finished",
+			slog.String("method", info.FullMethod),
+			slog.Duration("duration", duration),
+		)
 
 		return resp, nil
 	}
