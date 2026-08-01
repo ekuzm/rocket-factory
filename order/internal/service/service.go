@@ -96,8 +96,6 @@ func (s *service) CreateOrder(ctx context.Context, userUUID uuid.UUID, partUUIDs
 func (s *service) GetOrder(ctx context.Context, uuid uuid.UUID) (order model.Order, err error) {
 	order, err = s.repository.GetByUUID(ctx, uuid)
 	if err != nil {
-		slog.Warn("order load failed", "orderUUID", uuid, "error", err)
-
 		return model.Order{}, fmt.Errorf("repository: %w", err)
 	}
 

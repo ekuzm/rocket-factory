@@ -30,15 +30,11 @@ func (a *adapter) PayOrder(ctx context.Context, orderUUID uuid.UUID, paymentMeth
 
 	resp, err := a.grpcClient.PayOrder(ctx, req)
 	if err != nil {
-		slog.Error("payment call failed", "orderUUID", orderUUID, "error", err)
-
 		return uuid.Nil, fmt.Errorf("pay order: %w", err)
 	}
 
 	transactionUUID, err := uuid.Parse(resp.TransactionUuid)
 	if err != nil {
-		slog.Error("transaction uuid parse failed", "transactionUUID", resp.TransactionUuid, "error", err)
-
 		return uuid.Nil, fmt.Errorf("transaction UUID: %w", errs.ErrInvalidTransactionUUID)
 	}
 
