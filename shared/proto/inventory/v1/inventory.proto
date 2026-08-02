@@ -13,7 +13,7 @@ service InventoryService {
 }
 
 message GetPartRequest {
-  string uuid = 1;
+  string id = 1;
 }
 
 message GetPartResponse {
@@ -21,7 +21,7 @@ message GetPartResponse {
 }
 
 message Part {
-  string uuid = 1;
+  string id = 1;
   string name = 2;
   string description = 3;
   double price = 4;
@@ -31,8 +31,6 @@ message Part {
   Manufacturer manufacturer = 8;
   repeated string tags = 9;
   map<string, Value> metadata = 10;
-  google.protobuf.Timestamp created_at = 11;
-  google.protobuf.Timestamp updated_at = 12;
 }
 
 enum Category {
@@ -74,7 +72,7 @@ message ListPartsResponse {
 }
 
 message PartsFilter {
-  repeated string uuids = 1;
+  repeated string ids = 1;
   repeated string names = 2;
   repeated Category categories = 3;
   repeated string manufacturer_countries = 4;

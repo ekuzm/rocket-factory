@@ -9,7 +9,7 @@ import (
 
 type PartDocument struct {
 	ID            primitive.ObjectID `bson:"_id,omitempty"`
-	UUID          uuid.UUID          `bson:"uuid"`
+	PartID        uuid.UUID          `bson:"part_id"`
 	Name          string             `bson:"name"`
 	Description   string             `bson:"description"`
 	Price         float64            `bson:"price"`
@@ -56,7 +56,7 @@ type Value struct {
 const PartsCollection = "parts"
 
 const (
-	PartsCollectionFieldUUID                = "uuid"
+	PartsCollectionFieldPartID              = "part_id"
 	PartsCollectionFieldName                = "name"
 	PartsCollectionFieldCategory            = "category"
 	PartsCollectionFieldManufacturerCountry = "manufacturer.country"

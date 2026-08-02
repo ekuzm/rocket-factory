@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	"google.golang.org/protobuf/types/known/timestamppb"
 
 	errs "github.com/ekuzm/rocket-factory/inventory/internal/error"
 	"github.com/ekuzm/rocket-factory/inventory/internal/model"
@@ -31,13 +30,8 @@ func PartToAPI(part model.Part) *inventoryV1.Part {
 		}
 	}
 
-	var updatedAt *timestamppb.Timestamp
-	if part.UpdatedAt != nil {
-		updatedAt = timestamppb.New(*part.UpdatedAt)
-	}
-
 	return &inventoryV1.Part{
-		Uuid:          part.UUID.String(),
+		Id:            part.ID.String(),
 		Name:          part.Name,
 		Description:   part.Description,
 		Price:         part.Price,
@@ -47,8 +41,6 @@ func PartToAPI(part model.Part) *inventoryV1.Part {
 		Manufacturer:  manufacturer,
 		Tags:          part.Tags,
 		Metadata:      metadataToAPI(part.Metadata),
-		CreatedAt:     timestamppb.New(part.CreatedAt),
-		UpdatedAt:     updatedAt,
 	}
 }
 
@@ -80,19 +72,19 @@ func FilterToModel(filter *inventoryV1.PartsFilter) (model.Filter, error) {
 		return model.Filter{}, errs.ErrNilFilter
 	}
 
-	uuids := make(uuid.UUIDs, len(filter.Uuids))
+	ids := make(uuid.UUIDs, len(filter.Ids))
 
-	for i, partUUID := range filter.Uuids {
-		uuid, err := uuid.Parse(partUUID)
+	for i, partUUID := range filter.Ids {
+		id, err := uuid.Parse(partUUID)
 		if err != nil {
-			return model.Filter{}, fmt.Errorf("parse part UUIDs: %w", errs.ErrInvalidPartUUID)
+			return model.Filter{}, fmt.Errorf("parse part UUIDs: %w", errs.ErrInvalidPartID)
 		}
 
-		uuids[i] = uuid
+		ids[i] = id
 	}
 
 	return model.Filter{
-		UUIDs:                 uuids,
+		IDs:                   ids,
 		Names:                 filter.Names,
 		Categories:            categoriesToModel(filter.Categories),
 		ManufacturerCountries: filter.ManufacturerCountries,

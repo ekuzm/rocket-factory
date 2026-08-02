@@ -15,8 +15,8 @@ import (
 
 func TestGetPart(t *testing.T) {
 	type args struct {
-		ctx  context.Context
-		uuid uuid.UUID
+		ctx context.Context
+		id  uuid.UUID
 	}
 
 	tests := []struct {
@@ -29,29 +29,29 @@ func TestGetPart(t *testing.T) {
 		{
 			name: "returns part",
 			args: args{
-				ctx:  context.Background(),
-				uuid: testutil.TestPartUUID,
+				ctx: context.Background(),
+				id:  testutil.TestPartID,
 			},
 			want: testutil.MakePart(t),
 			err:  nil,
 			mock: func(repo *mockInventory.InventoryRepository, args args) {
 				part := testutil.MakePart(t)
 
-				repo.On("GetByUUID", args.ctx, args.uuid).Once().Return(part, nil)
+				repo.On("GetByUUID", args.ctx, args.id).Once().Return(part, nil)
 			},
 		},
 		{
 			name: "returns repository error from get part method",
 			args: args{
-				ctx:  context.Background(),
-				uuid: testutil.TestPartUUID,
+				ctx: context.Background(),
+				id:  testutil.TestPartID,
 			},
 			want: model.Part{},
 			err:  testutil.ErrRepository,
 			mock: func(repo *mockInventory.InventoryRepository, args args) {
 				var part model.Part
 
-				repo.On("GetByUUID", args.ctx, args.uuid).Once().Return(part, testutil.ErrRepository)
+				repo.On("GetByUUID", args.ctx, args.id).Once().Return(part, testutil.ErrRepository)
 			},
 		},
 	}
@@ -65,7 +65,7 @@ func TestGetPart(t *testing.T) {
 
 			test.mock(repo, test.args)
 
-			output, err := service.GetPart(test.args.ctx, test.args.uuid)
+			output, err := service.GetPart(test.args.ctx, test.args.id)
 			if err != nil {
 				require.Error(t, err)
 				require.ErrorIs(t, err, test.err)

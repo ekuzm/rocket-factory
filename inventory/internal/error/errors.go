@@ -6,7 +6,7 @@ import (
 )
 
 var (
-	ErrInvalidPartUUID = errs.New("invalid part uuid", int(codes.InvalidArgument))
-	ErrNilFilter       = errs.New("filter is nil", int(codes.InvalidArgument))
-	ErrPartNotFound    = errs.New("part not found", int(codes.NotFound))
+	ErrInvalidPartID = errs.New("invalid part id", int(codes.InvalidArgument))
+	ErrNilFilter     = errs.New("filter is nil", int(codes.InvalidArgument))
+	ErrPartNotFound  = errs.New("part not found", int(codes.NotFound))
 )

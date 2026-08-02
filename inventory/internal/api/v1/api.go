@@ -29,12 +29,12 @@ func New(service InventoryService) *api {
 }
 
 func (a *api) GetPart(ctx context.Context, req *inventoryV1.GetPartRequest) (*inventoryV1.GetPartResponse, error) {
-	uuid, err := uuid.Parse(req.Uuid)
+	id, err := uuid.Parse(req.Id)
 	if err != nil {
-		return nil, errs.ErrInvalidPartUUID
+		return nil, errs.ErrInvalidPartID
 	}
 
-	part, err := a.service.GetPart(ctx, uuid)
+	part, err := a.service.GetPart(ctx, id)
 	if err != nil {
 		return nil, err
 	}

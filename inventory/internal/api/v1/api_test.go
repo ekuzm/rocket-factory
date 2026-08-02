@@ -35,7 +35,7 @@ func TestGetPart(t *testing.T) {
 			args: args{
 				ctx: context.Background(),
 				req: &inventoryV1.GetPartRequest{
-					Uuid: testutil.TestPartUUID.String(),
+					Id: testutil.TestPartID.String(),
 				},
 			},
 			want: &inventoryV1.GetPartResponse{
@@ -45,7 +45,7 @@ func TestGetPart(t *testing.T) {
 			mockInventory: func(service *mockInventory.InventoryService, args args) {
 				part := testutil.MakePart(t)
 
-				service.On("GetPart", args.ctx, testutil.TestPartUUID).Once().Return(part, nil)
+				service.On("GetPart", args.ctx, testutil.TestPartID).Once().Return(part, nil)
 			},
 		},
 		{
@@ -53,11 +53,11 @@ func TestGetPart(t *testing.T) {
 			args: args{
 				ctx: context.Background(),
 				req: &inventoryV1.GetPartRequest{
-					Uuid: uuid.Invalid.String(),
+					Id: uuid.Invalid.String(),
 				},
 			},
 			want: nil,
-			err:  errs.ErrInvalidPartUUID,
+			err:  errs.ErrInvalidPartID,
 			mockInventory: func(service *mockInventory.InventoryService, args args) {
 				service.AssertNotCalled(t, mock.Anything, mock.Anything)
 			},
@@ -67,15 +67,15 @@ func TestGetPart(t *testing.T) {
 			args: args{
 				ctx: context.Background(),
 				req: &inventoryV1.GetPartRequest{
-					Uuid: testutil.TestPartUUID.String(),
+					Id: testutil.TestPartID.String(),
 				},
 			},
 			want: nil,
 			err:  testutil.ErrService,
 			mockInventory: func(service *mockInventory.InventoryService, args args) {
-				uuid, _ := uuid.Parse(args.req.Uuid)
+				id, _ := uuid.Parse(args.req.Id)
 
-				service.On("GetPart", args.ctx, uuid).Once().Return(model.Part{}, testutil.ErrService)
+				service.On("GetPart", args.ctx, id).Once().Return(model.Part{}, testutil.ErrService)
 			},
 		},
 	}
@@ -142,12 +142,12 @@ func TestListParts(t *testing.T) {
 				ctx: context.Background(),
 				req: &inventoryV1.ListPartsRequest{
 					Filter: &inventoryV1.PartsFilter{
-						Uuids: []string{uuid.Invalid.String()},
+						Ids: []string{uuid.Invalid.String()},
 					},
 				},
 			},
 			want: nil,
-			err:  errs.ErrInvalidPartUUID,
+			err:  errs.ErrInvalidPartID,
 			mockInventory: func(service *mockInventory.InventoryService, args args) {
 				service.AssertNotCalled(t, "ListParts", mock.Anything, mock.Anything)
 			},

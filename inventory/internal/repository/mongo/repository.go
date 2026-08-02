@@ -31,7 +31,7 @@ func New(ctx context.Context, db *mongo.Database) *repository {
 
 	indexModel := mongo.IndexModel{
 		Keys: bson.D{
-			{Key: entity.PartsCollectionFieldUUID, Value: 1},
+			{Key: entity.PartsCollectionFieldPartID, Value: 1},
 			{Key: entity.PartsCollectionFieldName, Value: 1},
 			{Key: entity.PartsCollectionFieldCategory, Value: 1},
 			{Key: entity.PartsCollectionFieldManufacturerCountry, Value: 1},
@@ -46,8 +46,6 @@ func New(ctx context.Context, db *mongo.Database) *repository {
 	if _, err := collection.Indexes().CreateOne(ctx, indexModel); err != nil {
 		panic("failed to create index" + err.Error())
 	}
-
-	slog.Debug("parts index created")
 
 	repository := &repository{
 		collection: collection,
@@ -67,8 +65,6 @@ func (r *repository) Init(ctx context.Context) {
 	defer cancel()
 
 	if _, err := r.Save(ctx, parts); err != nil {
-		slog.Error("parts seed failed", "error", err)
-
 		panic("failed to save parts in mongodb " + err.Error())
 	}
 
@@ -97,10 +93,10 @@ func (r *repository) Save(ctx context.Context, parts []model.Part) ([]primitive.
 	return ids, nil
 }
 
-func (r *repository) GetByUUID(ctx context.Context, uuid uuid.UUID) (model.Part, error) {
+func (r *repository) GetByID(ctx context.Context, id uuid.UUID) (model.Part, error) {
 	var part entity.PartDocument
 
-	err := r.collection.FindOne(ctx, bson.M{entity.PartsCollectionFieldUUID: uuid}).Decode(&part)
+	err := r.collection.FindOne(ctx, bson.M{entity.PartsCollectionFieldPartID: id}).Decode(&part)
 	if err != nil {
 		if errors.Is(err, mongo.ErrNoDocuments) {
 			return model.Part{}, errs.ErrPartNotFound
@@ -136,8 +132,8 @@ func (r *repository) GetAllByFilter(ctx context.Context, filter model.Filter) ([
 func buildMongoFilter(filter model.Filter) bson.M {
 	mongoFilter := bson.A{}
 
-	if len(filter.UUIDs) > 0 {
-		mongoFilter = append(mongoFilter, bson.M{entity.PartsCollectionFieldUUID: bson.M{"$in": filter.UUIDs}})
+	if len(filter.IDs) > 0 {
+		mongoFilter = append(mongoFilter, bson.M{entity.PartsCollectionFieldPartID: bson.M{"$in": filter.IDs}})
 	}
 	if len(filter.Names) > 0 {
 		mongoFilter = append(mongoFilter, bson.M{entity.PartsCollectionFieldName: bson.M{"$in": filter.Names}})

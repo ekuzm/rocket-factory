@@ -60,7 +60,7 @@ func metadataToDocument(metadata map[string]*model.Value) map[string]*Value {
 
 func PartToModel(part PartDocument) model.Part {
 	return model.Part{
-		UUID:          part.UUID,
+		ID:            part.PartID,
 		Name:          part.Name,
 		Description:   part.Description,
 		Price:         part.Price,
@@ -77,16 +77,14 @@ func PartToModel(part PartDocument) model.Part {
 			Country: part.Manufacturer.Country,
 			Website: part.Manufacturer.Website,
 		},
-		Tags:      part.Tags,
-		Metadata:  metadataToModel(part.Metadata),
-		CreatedAt: part.CreatedAt,
-		UpdatedAt: part.UpdatedAt,
+		Tags:     part.Tags,
+		Metadata: metadataToModel(part.Metadata),
 	}
 }
 
 func PartToDocument(part model.Part) PartDocument {
 	return PartDocument{
-		UUID:          part.UUID,
+		PartID:        part.ID,
 		Name:          part.Name,
 		Description:   part.Description,
 		Price:         part.Price,
@@ -103,10 +101,8 @@ func PartToDocument(part model.Part) PartDocument {
 			Country: part.Manufacturer.Country,
 			Website: part.Manufacturer.Website,
 		},
-		Tags:      part.Tags,
-		Metadata:  metadataToDocument(part.Metadata),
-		CreatedAt: part.CreatedAt,
-		UpdatedAt: part.UpdatedAt,
+		Tags:     part.Tags,
+		Metadata: metadataToDocument(part.Metadata),
 	}
 }
 

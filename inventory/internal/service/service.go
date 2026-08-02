@@ -12,7 +12,7 @@ import (
 )
 
 type InventoryRepository interface {
-	GetByUUID(ctx context.Context, uuid uuid.UUID) (model.Part, error)
+	GetByID(ctx context.Context, id uuid.UUID) (model.Part, error)
 	GetAllByFilter(ctx context.Context, filter model.Filter) ([]model.Part, error)
 }
 
@@ -29,7 +29,7 @@ func New(repository InventoryRepository) *service {
 }
 
 func (s *service) GetPart(ctx context.Context, uuid uuid.UUID) (part model.Part, err error) {
-	part, err = s.repository.GetByUUID(ctx, uuid)
+	part, err = s.repository.GetByID(ctx, uuid)
 	if err != nil {
 		return model.Part{}, fmt.Errorf("get part: %w", err)
 	}
@@ -43,7 +43,7 @@ func (s *service) ListParts(ctx context.Context, filter model.Filter) (parts []m
 		return nil, fmt.Errorf("list parts: %w", err)
 	}
 
-	if len(parts) != len(filter.UUIDs) && len(filter.UUIDs) > 0 {
+	if len(parts) != len(filter.IDs) && len(filter.IDs) > 0 {
 		return nil, fmt.Errorf("some parts: %w", errs.ErrPartNotFound)
 	}
 

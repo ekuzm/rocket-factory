@@ -2,7 +2,6 @@ package fixtures
 
 import (
 	"fmt"
-	"time"
 
 	"github.com/brianvoe/gofakeit/v7"
 	"github.com/google/uuid"
@@ -16,7 +15,7 @@ func GenerateParts() []model.Part {
 
 	for ind := range parts {
 		parts[ind] = model.Part{
-			UUID:          uuid.New(),
+			ID:            uuid.New(),
 			Name:          gofakeit.Name(),
 			Description:   gofakeit.Paragraph(1, 3, 5, " "),
 			Price:         gofakeit.Price(100.0, 100000.0),
@@ -26,8 +25,6 @@ func GenerateParts() []model.Part {
 			Manufacturer:  generateManufacturer(),
 			Tags:          gofakeit.ProductAudience(),
 			Metadata:      generateMetadata(),
-			CreatedAt:     time.Now(),
-			UpdatedAt:     lo.ToPtr(time.Now()),
 		}
 	}
 

@@ -3,7 +3,6 @@ package testutil
 import (
 	"errors"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/samber/lo"
@@ -13,8 +12,8 @@ import (
 )
 
 var (
-	TestOrderUUID = uuid.MustParse("11111111-1111-1111-1111-111111111111")
-	TestPartUUID  = uuid.MustParse("44444444-4444-4444-4444-444444444444")
+	TestOrderID = uuid.MustParse("11111111-1111-1111-1111-111111111111")
+	TestPartID  = uuid.MustParse("44444444-4444-4444-4444-444444444444")
 )
 
 const (
@@ -30,7 +29,7 @@ func MakePart(t *testing.T) model.Part {
 	t.Helper()
 
 	return model.Part{
-		UUID:          TestPartUUID,
+		ID:            TestPartID,
 		Name:          "test-part-name",
 		Description:   "test-part-description",
 		Price:         TestPartPrice,
@@ -53,8 +52,6 @@ func MakePart(t *testing.T) model.Part {
 				StringValue: lo.ToPtr("string"),
 			},
 		},
-		CreatedAt: time.Date(2009, time.April, 12, 12, 32, 45, 9, time.Local),
-		UpdatedAt: nil,
 	}
 }
 
@@ -62,7 +59,7 @@ func MakeFilter(t *testing.T) model.Filter {
 	t.Helper()
 
 	return model.Filter{
-		UUIDs:                 uuid.UUIDs{TestPartUUID},
+		IDs:                   uuid.UUIDs{TestPartID},
 		Names:                 []string{"test-part-name"},
 		Categories:            []model.Category{model.CategoryEngine},
 		ManufacturerCountries: []string{"test-country"},
@@ -74,7 +71,7 @@ func MakeFilterAPI(t *testing.T) *inventoryV1.PartsFilter {
 	t.Helper()
 
 	return &inventoryV1.PartsFilter{
-		Uuids:                 []string{TestPartUUID.String()},
+		Ids:                   []string{TestPartID.String()},
 		Names:                 []string{"test-part-name"},
 		Categories:            []inventoryV1.Category{inventoryV1.Category_CATEGORY_ENGINE},
 		ManufacturerCountries: []string{"test-country"},
