@@ -7,10 +7,9 @@ package mock
 import (
 	"context"
 
+	"github.com/ekuzm/rocket-factory/order/internal/model"
 	"github.com/google/uuid"
 	mock "github.com/stretchr/testify/mock"
-
-	"github.com/ekuzm/rocket-factory/order/internal/model"
 )
 
 // NewOrderRepository creates a new instance of OrderRepository. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
@@ -18,8 +17,7 @@ import (
 func NewOrderRepository(t interface {
 	mock.TestingT
 	Cleanup(func())
-},
-) *OrderRepository {
+}) *OrderRepository {
 	mock := &OrderRepository{}
 	mock.Mock.Test(t)
 
@@ -41,45 +39,45 @@ func (_m *OrderRepository) EXPECT() *OrderRepository_Expecter {
 	return &OrderRepository_Expecter{mock: &_m.Mock}
 }
 
-// GetByUUID provides a mock function for the type OrderRepository
-func (_mock *OrderRepository) GetByUUID(ctx context.Context, uuid1 uuid.UUID) (model.Order, error) {
-	ret := _mock.Called(ctx, uuid1)
+// GetByID provides a mock function for the type OrderRepository
+func (_mock *OrderRepository) GetByID(ctx context.Context, id uuid.UUID) (model.Order, error) {
+	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
-		panic("no return value specified for GetByUUID")
+		panic("no return value specified for GetByID")
 	}
 
 	var r0 model.Order
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) (model.Order, error)); ok {
-		return returnFunc(ctx, uuid1)
+		return returnFunc(ctx, id)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) model.Order); ok {
-		r0 = returnFunc(ctx, uuid1)
+		r0 = returnFunc(ctx, id)
 	} else {
 		r0 = ret.Get(0).(model.Order)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID) error); ok {
-		r1 = returnFunc(ctx, uuid1)
+		r1 = returnFunc(ctx, id)
 	} else {
 		r1 = ret.Error(1)
 	}
 	return r0, r1
 }
 
-// OrderRepository_GetByUUID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetByUUID'
-type OrderRepository_GetByUUID_Call struct {
+// OrderRepository_GetByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetByID'
+type OrderRepository_GetByID_Call struct {
 	*mock.Call
 }
 
-// GetByUUID is a helper method to define mock.On call
+// GetByID is a helper method to define mock.On call
 //   - ctx context.Context
-//   - uuid1 uuid.UUID
-func (_e *OrderRepository_Expecter) GetByUUID(ctx, uuid1 interface{}) *OrderRepository_GetByUUID_Call {
-	return &OrderRepository_GetByUUID_Call{Call: _e.mock.On("GetByUUID", ctx, uuid1)}
+//   - id uuid.UUID
+func (_e *OrderRepository_Expecter) GetByID(ctx interface{}, id interface{}) *OrderRepository_GetByID_Call {
+	return &OrderRepository_GetByID_Call{Call: _e.mock.On("GetByID", ctx, id)}
 }
 
-func (_c *OrderRepository_GetByUUID_Call) Run(run func(ctx context.Context, uuid1 uuid.UUID)) *OrderRepository_GetByUUID_Call {
+func (_c *OrderRepository_GetByID_Call) Run(run func(ctx context.Context, id uuid.UUID)) *OrderRepository_GetByID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -97,31 +95,106 @@ func (_c *OrderRepository_GetByUUID_Call) Run(run func(ctx context.Context, uuid
 	return _c
 }
 
-func (_c *OrderRepository_GetByUUID_Call) Return(order model.Order, err error) *OrderRepository_GetByUUID_Call {
+func (_c *OrderRepository_GetByID_Call) Return(order model.Order, err error) *OrderRepository_GetByID_Call {
 	_c.Call.Return(order, err)
 	return _c
 }
 
-func (_c *OrderRepository_GetByUUID_Call) RunAndReturn(run func(ctx context.Context, uuid1 uuid.UUID) (model.Order, error)) *OrderRepository_GetByUUID_Call {
+func (_c *OrderRepository_GetByID_Call) RunAndReturn(run func(ctx context.Context, id uuid.UUID) (model.Order, error)) *OrderRepository_GetByID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetByIDWithLock provides a mock function for the type OrderRepository
+func (_mock *OrderRepository) GetByIDWithLock(ctx context.Context, id uuid.UUID) (model.Order, error) {
+	ret := _mock.Called(ctx, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetByIDWithLock")
+	}
+
+	var r0 model.Order
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) (model.Order, error)); ok {
+		return returnFunc(ctx, id)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) model.Order); ok {
+		r0 = returnFunc(ctx, id)
+	} else {
+		r0 = ret.Get(0).(model.Order)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID) error); ok {
+		r1 = returnFunc(ctx, id)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// OrderRepository_GetByIDWithLock_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetByIDWithLock'
+type OrderRepository_GetByIDWithLock_Call struct {
+	*mock.Call
+}
+
+// GetByIDWithLock is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id uuid.UUID
+func (_e *OrderRepository_Expecter) GetByIDWithLock(ctx interface{}, id interface{}) *OrderRepository_GetByIDWithLock_Call {
+	return &OrderRepository_GetByIDWithLock_Call{Call: _e.mock.On("GetByIDWithLock", ctx, id)}
+}
+
+func (_c *OrderRepository_GetByIDWithLock_Call) Run(run func(ctx context.Context, id uuid.UUID)) *OrderRepository_GetByIDWithLock_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uuid.UUID
+		if args[1] != nil {
+			arg1 = args[1].(uuid.UUID)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *OrderRepository_GetByIDWithLock_Call) Return(order model.Order, err error) *OrderRepository_GetByIDWithLock_Call {
+	_c.Call.Return(order, err)
+	return _c
+}
+
+func (_c *OrderRepository_GetByIDWithLock_Call) RunAndReturn(run func(ctx context.Context, id uuid.UUID) (model.Order, error)) *OrderRepository_GetByIDWithLock_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Save provides a mock function for the type OrderRepository
-func (_mock *OrderRepository) Save(ctx context.Context, order model.Order) error {
-	ret := _mock.Called(ctx, order)
+func (_mock *OrderRepository) Save(ctx context.Context, userID uuid.UUID, partIDs uuid.UUIDs, totalPrice float64) (model.Order, error) {
+	ret := _mock.Called(ctx, userID, partIDs, totalPrice)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Save")
 	}
 
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, model.Order) error); ok {
-		r0 = returnFunc(ctx, order)
-	} else {
-		r0 = ret.Error(0)
+	var r0 model.Order
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, uuid.UUIDs, float64) (model.Order, error)); ok {
+		return returnFunc(ctx, userID, partIDs, totalPrice)
 	}
-	return r0
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, uuid.UUIDs, float64) model.Order); ok {
+		r0 = returnFunc(ctx, userID, partIDs, totalPrice)
+	} else {
+		r0 = ret.Get(0).(model.Order)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID, uuid.UUIDs, float64) error); ok {
+		r1 = returnFunc(ctx, userID, partIDs, totalPrice)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
 }
 
 // OrderRepository_Save_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Save'
@@ -131,12 +204,90 @@ type OrderRepository_Save_Call struct {
 
 // Save is a helper method to define mock.On call
 //   - ctx context.Context
-//   - order model.Order
-func (_e *OrderRepository_Expecter) Save(ctx, order interface{}) *OrderRepository_Save_Call {
-	return &OrderRepository_Save_Call{Call: _e.mock.On("Save", ctx, order)}
+//   - userID uuid.UUID
+//   - partIDs uuid.UUIDs
+//   - totalPrice float64
+func (_e *OrderRepository_Expecter) Save(ctx interface{}, userID interface{}, partIDs interface{}, totalPrice interface{}) *OrderRepository_Save_Call {
+	return &OrderRepository_Save_Call{Call: _e.mock.On("Save", ctx, userID, partIDs, totalPrice)}
 }
 
-func (_c *OrderRepository_Save_Call) Run(run func(ctx context.Context, order model.Order)) *OrderRepository_Save_Call {
+func (_c *OrderRepository_Save_Call) Run(run func(ctx context.Context, userID uuid.UUID, partIDs uuid.UUIDs, totalPrice float64)) *OrderRepository_Save_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uuid.UUID
+		if args[1] != nil {
+			arg1 = args[1].(uuid.UUID)
+		}
+		var arg2 uuid.UUIDs
+		if args[2] != nil {
+			arg2 = args[2].(uuid.UUIDs)
+		}
+		var arg3 float64
+		if args[3] != nil {
+			arg3 = args[3].(float64)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *OrderRepository_Save_Call) Return(order model.Order, err error) *OrderRepository_Save_Call {
+	_c.Call.Return(order, err)
+	return _c
+}
+
+func (_c *OrderRepository_Save_Call) RunAndReturn(run func(ctx context.Context, userID uuid.UUID, partIDs uuid.UUIDs, totalPrice float64) (model.Order, error)) *OrderRepository_Save_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Update provides a mock function for the type OrderRepository
+func (_mock *OrderRepository) Update(ctx context.Context, order model.Order) (model.Order, error) {
+	ret := _mock.Called(ctx, order)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Update")
+	}
+
+	var r0 model.Order
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, model.Order) (model.Order, error)); ok {
+		return returnFunc(ctx, order)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, model.Order) model.Order); ok {
+		r0 = returnFunc(ctx, order)
+	} else {
+		r0 = ret.Get(0).(model.Order)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, model.Order) error); ok {
+		r1 = returnFunc(ctx, order)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// OrderRepository_Update_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Update'
+type OrderRepository_Update_Call struct {
+	*mock.Call
+}
+
+// Update is a helper method to define mock.On call
+//   - ctx context.Context
+//   - order model.Order
+func (_e *OrderRepository_Expecter) Update(ctx interface{}, order interface{}) *OrderRepository_Update_Call {
+	return &OrderRepository_Update_Call{Call: _e.mock.On("Update", ctx, order)}
+}
+
+func (_c *OrderRepository_Update_Call) Run(run func(ctx context.Context, order model.Order)) *OrderRepository_Update_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -154,75 +305,12 @@ func (_c *OrderRepository_Save_Call) Run(run func(ctx context.Context, order mod
 	return _c
 }
 
-func (_c *OrderRepository_Save_Call) Return(err error) *OrderRepository_Save_Call {
-	_c.Call.Return(err)
+func (_c *OrderRepository_Update_Call) Return(order1 model.Order, err error) *OrderRepository_Update_Call {
+	_c.Call.Return(order1, err)
 	return _c
 }
 
-func (_c *OrderRepository_Save_Call) RunAndReturn(run func(ctx context.Context, order model.Order) error) *OrderRepository_Save_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// Update provides a mock function for the type OrderRepository
-func (_mock *OrderRepository) Update(ctx context.Context, uuid1 uuid.UUID, info model.OrderInfo) error {
-	ret := _mock.Called(ctx, uuid1, info)
-
-	if len(ret) == 0 {
-		panic("no return value specified for Update")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, model.OrderInfo) error); ok {
-		r0 = returnFunc(ctx, uuid1, info)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// OrderRepository_Update_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Update'
-type OrderRepository_Update_Call struct {
-	*mock.Call
-}
-
-// Update is a helper method to define mock.On call
-//   - ctx context.Context
-//   - uuid1 uuid.UUID
-//   - info model.OrderInfo
-func (_e *OrderRepository_Expecter) Update(ctx, uuid1, info interface{}) *OrderRepository_Update_Call {
-	return &OrderRepository_Update_Call{Call: _e.mock.On("Update", ctx, uuid1, info)}
-}
-
-func (_c *OrderRepository_Update_Call) Run(run func(ctx context.Context, uuid1 uuid.UUID, info model.OrderInfo)) *OrderRepository_Update_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 uuid.UUID
-		if args[1] != nil {
-			arg1 = args[1].(uuid.UUID)
-		}
-		var arg2 model.OrderInfo
-		if args[2] != nil {
-			arg2 = args[2].(model.OrderInfo)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-		)
-	})
-	return _c
-}
-
-func (_c *OrderRepository_Update_Call) Return(err error) *OrderRepository_Update_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *OrderRepository_Update_Call) RunAndReturn(run func(ctx context.Context, uuid1 uuid.UUID, info model.OrderInfo) error) *OrderRepository_Update_Call {
+func (_c *OrderRepository_Update_Call) RunAndReturn(run func(ctx context.Context, order model.Order) (model.Order, error)) *OrderRepository_Update_Call {
 	_c.Call.Return(run)
 	return _c
 }

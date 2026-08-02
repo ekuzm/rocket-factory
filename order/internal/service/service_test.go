@@ -12,105 +12,124 @@ import (
 	"github.com/ekuzm/rocket-factory/order/internal/model"
 	"github.com/ekuzm/rocket-factory/order/internal/model/supplier"
 	"github.com/ekuzm/rocket-factory/order/internal/service"
-	dto "github.com/ekuzm/rocket-factory/order/internal/service/dto"
 	mockOrder "github.com/ekuzm/rocket-factory/order/internal/service/mock"
 	"github.com/ekuzm/rocket-factory/order/pkg/testutil"
 )
 
 func TestCreateOrder(t *testing.T) {
 	type args struct {
-		ctx       context.Context
-		userUUID  uuid.UUID
-		partUUIDs uuid.UUIDs
+		ctx     context.Context
+		userID  uuid.UUID
+		partIDs uuid.UUIDs
 	}
 
 	tests := []struct {
 		name string
 		args args
-		want dto.Summary
+		want model.Order
 		err  error
 		mock func(*mockOrder.OrderRepository, *mockOrder.InventoryPort, *mockOrder.TransactionManager, args)
 	}{
 		{
 			name: "ok: sums prices and saves order",
 			args: args{
-				ctx:      context.Background(),
-				userUUID: testutil.TestUserUUID,
-				partUUIDs: uuid.UUIDs{
-					testutil.TestPartUUID,
+				ctx:    context.Background(),
+				userID: testutil.TestUserID,
+				partIDs: uuid.UUIDs{
+					testutil.TestPartID,
 				},
 			},
-			want: dto.Summary{
-				TotalPrice: testutil.TestTotalPrice,
-			},
-			err: nil,
+			want: testutil.MakeOrder(t),
+			err:  nil,
 			mock: func(repo *mockOrder.OrderRepository, port *mockOrder.InventoryPort, manager *mockOrder.TransactionManager, args args) {
 				part := testutil.MakePart(t)
+				order := testutil.MakeOrder(t)
 
-				port.On("ListParts", args.ctx, supplier.Filter{UUIDs: args.partUUIDs}).Once().Return([]supplier.Part{part}, nil)
+				port.On("ListParts", args.ctx, supplier.Filter{UUIDs: args.partIDs}).Once().Return([]supplier.Part{part}, nil)
 				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(func(ctx context.Context, callback func(context.Context) error) error {
 					return callback(ctx)
 				})
-				repo.On("Save", args.ctx, mock.AnythingOfType("model.Order")).Once().Return(nil)
+				repo.On("Save", args.ctx, args.userID, []uuid.UUID(args.partIDs), part.Price).Once().Return(order, nil)
+			},
+		},
+		{
+			name: "invalid part IDs: returns domain error and does not call dependencies",
+			args: args{
+				ctx:     context.Background(),
+				userID:  testutil.TestUserID,
+				partIDs: uuid.UUIDs{},
+			},
+			want: model.Order{},
+			err:  errs.ErrInvalidPartUUIDs,
+			mock: func(repo *mockOrder.OrderRepository, port *mockOrder.InventoryPort, manager *mockOrder.TransactionManager, args args) {
+				port.AssertNotCalled(t, "ListParts", mock.Anything, mock.Anything)
+				manager.AssertNotCalled(t, "Wrap", mock.Anything, mock.Anything)
+				repo.AssertNotCalled(t, "Save", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 			},
 		},
 		{
 			name: "inventory error: returns wrapped error and does not save",
 			args: args{
-				ctx:      context.Background(),
-				userUUID: testutil.TestUserUUID,
-				partUUIDs: uuid.UUIDs{
-					testutil.TestPartUUID,
+				ctx:    context.Background(),
+				userID: testutil.TestUserID,
+				partIDs: uuid.UUIDs{
+					testutil.TestPartID,
 				},
 			},
-			want: dto.Summary{},
+			want: model.Order{},
 			err:  testutil.ErrInventoryPort,
 			mock: func(repo *mockOrder.OrderRepository, port *mockOrder.InventoryPort, manager *mockOrder.TransactionManager, args args) {
-				port.On("ListParts", args.ctx, supplier.Filter{UUIDs: args.partUUIDs}).Once().Return(nil, testutil.ErrInventoryPort)
+				port.On("ListParts", args.ctx, supplier.Filter{UUIDs: args.partIDs}).Once().Return(nil, testutil.ErrInventoryPort)
 				manager.AssertNotCalled(t, "Wrap", mock.Anything, mock.Anything)
-				repo.AssertNotCalled(t, "Save", mock.Anything, mock.Anything)
+				repo.AssertNotCalled(t, "Save", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 			},
 		},
 		{
 			name: "repository error: returns wrapped error",
 			args: args{
-				ctx:      context.Background(),
-				userUUID: testutil.TestUserUUID,
-				partUUIDs: uuid.UUIDs{
-					testutil.TestPartUUID,
+				ctx:    context.Background(),
+				userID: testutil.TestUserID,
+				partIDs: uuid.UUIDs{
+					testutil.TestPartID,
 				},
 			},
-			want: dto.Summary{},
+			want: model.Order{},
 			err:  testutil.ErrRepository,
 			mock: func(repo *mockOrder.OrderRepository, port *mockOrder.InventoryPort, manager *mockOrder.TransactionManager, args args) {
 				part := testutil.MakePart(t)
 
-				port.On("ListParts", args.ctx, supplier.Filter{UUIDs: args.partUUIDs}).Once().Return([]supplier.Part{part}, nil)
+				port.On("ListParts", args.ctx, supplier.Filter{UUIDs: args.partIDs}).Once().Return([]supplier.Part{part}, nil)
 				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(func(ctx context.Context, callback func(context.Context) error) error {
 					return callback(ctx)
 				})
-				repo.On("Save", args.ctx, mock.Anything).Once().Return(testutil.ErrRepository)
+				repo.On("Save", args.ctx, args.userID, []uuid.UUID(args.partIDs), part.Price).Once().Return(model.Order{}, testutil.ErrRepository)
 			},
 		},
 		{
-			name: "ok: empty parts list => total 0, still saves",
+			name: "ok: inventory returns empty parts, total price is zero",
 			args: args{
-				ctx:      context.Background(),
-				userUUID: testutil.TestUserUUID,
-				partUUIDs: uuid.UUIDs{
-					testutil.TestPartUUID,
+				ctx:    context.Background(),
+				userID: testutil.TestUserID,
+				partIDs: uuid.UUIDs{
+					testutil.TestPartID,
 				},
 			},
-			want: dto.Summary{TotalPrice: 0},
-			err:  nil,
+			want: func() model.Order {
+				order := testutil.MakeOrder(t)
+				order.TotalPrice = 0
+
+				return order
+			}(),
+			err: nil,
 			mock: func(repo *mockOrder.OrderRepository, port *mockOrder.InventoryPort, manager *mockOrder.TransactionManager, args args) {
-				port.On("ListParts", args.ctx, supplier.Filter{UUIDs: args.partUUIDs}).Once().Return([]supplier.Part{}, nil)
+				order := testutil.MakeOrder(t)
+				order.TotalPrice = 0
+
+				port.On("ListParts", args.ctx, supplier.Filter{UUIDs: args.partIDs}).Once().Return([]supplier.Part{}, nil)
 				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(func(ctx context.Context, callback func(context.Context) error) error {
 					return callback(ctx)
 				})
-				repo.On("Save", args.ctx, mock.MatchedBy(func(order model.Order) bool {
-					return testutil.MatchOrderInput(t, order, args.userUUID, args.partUUIDs, 0)
-				})).Once().Return(nil)
+				repo.On("Save", args.ctx, args.userID, []uuid.UUID(args.partIDs), float64(0)).Once().Return(order, nil)
 			},
 		},
 	}
@@ -126,25 +145,27 @@ func TestCreateOrder(t *testing.T) {
 
 			test.mock(repository, inventoryPort, manager, test.args)
 
-			service := service.New(repository, inventoryPort, paymentPort, manager)
+			svc := service.New(repository, inventoryPort, paymentPort, manager)
 
-			got, err := service.CreateOrder(test.args.ctx, test.args.userUUID, test.args.partUUIDs)
-			if err != nil {
+			got, err := svc.CreateOrder(test.args.ctx, test.args.userID, test.args.partIDs)
+			if test.err != nil {
 				require.Error(t, err)
 				require.ErrorIs(t, err, test.err)
+				require.Empty(t, got)
 
 				return
 			}
 
-			require.Equal(t, test.want.TotalPrice, got.TotalPrice)
+			require.NoError(t, err)
+			require.Equal(t, test.want, got)
 		})
 	}
 }
 
-func TestGetByUUID(t *testing.T) {
+func TestGetOrder(t *testing.T) {
 	type args struct {
-		ctx       context.Context
-		orderUUID uuid.UUID
+		ctx     context.Context
+		orderID uuid.UUID
 	}
 
 	tests := []struct {
@@ -152,44 +173,44 @@ func TestGetByUUID(t *testing.T) {
 		args args
 		want model.Order
 		err  error
-		mock func(repo *mockOrder.OrderRepository, args args)
+		mock func(*mockOrder.OrderRepository, args)
 	}{
 		{
-			name: "ok: returns mapped order",
+			name: "ok: returns order",
 			args: args{
-				ctx:       context.Background(),
-				orderUUID: testutil.TestOrderUUID,
+				ctx:     context.Background(),
+				orderID: testutil.TestOrderID,
 			},
 			want: testutil.MakeOrder(t),
 			err:  nil,
 			mock: func(repo *mockOrder.OrderRepository, args args) {
 				order := testutil.MakeOrder(t)
 
-				repo.On("GetByUUID", args.ctx, args.orderUUID).Once().Return(order, nil)
+				repo.On("GetByID", args.ctx, args.orderID).Once().Return(order, nil)
 			},
 		},
 		{
 			name: "repository error: returns wrapped error",
 			args: args{
-				ctx:       context.Background(),
-				orderUUID: testutil.TestOrderUUID,
+				ctx:     context.Background(),
+				orderID: testutil.TestOrderID,
 			},
 			want: model.Order{},
 			err:  testutil.ErrRepository,
 			mock: func(repo *mockOrder.OrderRepository, args args) {
-				repo.On("GetByUUID", args.ctx, args.orderUUID).Once().Return(model.Order{}, testutil.ErrRepository)
+				repo.On("GetByID", args.ctx, args.orderID).Once().Return(model.Order{}, testutil.ErrRepository)
 			},
 		},
 		{
-			name: "not found: returns domain not found error",
+			name: "not found: returns domain error",
 			args: args{
-				ctx:       context.Background(),
-				orderUUID: testutil.TestOrderUUID,
+				ctx:     context.Background(),
+				orderID: testutil.TestOrderID,
 			},
 			want: model.Order{},
 			err:  errs.ErrOrderNotFound,
 			mock: func(repo *mockOrder.OrderRepository, args args) {
-				repo.On("GetByUUID", args.ctx, args.orderUUID).Once().Return(model.Order{}, errs.ErrOrderNotFound)
+				repo.On("GetByID", args.ctx, args.orderID).Once().Return(model.Order{}, errs.ErrOrderNotFound)
 			},
 		},
 	}
@@ -207,15 +228,16 @@ func TestGetByUUID(t *testing.T) {
 
 			svc := service.New(repository, inventoryPort, paymentPort, manager)
 
-			got, err := svc.GetOrder(test.args.ctx, test.args.orderUUID)
-			if err != nil {
+			got, err := svc.GetOrder(test.args.ctx, test.args.orderID)
+			if test.err != nil {
 				require.Error(t, err)
 				require.ErrorIs(t, err, test.err)
-				require.Empty(t, test.want)
+				require.Empty(t, got)
 
 				return
 			}
 
+			require.NoError(t, err)
 			require.Equal(t, test.want, got)
 		})
 	}
@@ -223,115 +245,116 @@ func TestGetByUUID(t *testing.T) {
 
 func TestCancelOrder(t *testing.T) {
 	type args struct {
-		ctx       context.Context
-		orderUUID uuid.UUID
+		ctx     context.Context
+		orderID uuid.UUID
 	}
 
 	tests := []struct {
 		name string
 		args args
+		want model.Order
 		err  error
-		mock func(repo *mockOrder.OrderRepository, manager *mockOrder.TransactionManager, args args)
+		mock func(*mockOrder.OrderRepository, *mockOrder.TransactionManager, args)
 	}{
 		{
-			name: "ok: pending -> cancelled, updates order",
+			name: "ok: pending order becomes canceled",
 			args: args{
-				ctx:       context.Background(),
-				orderUUID: testutil.TestOrderUUID,
+				ctx:     context.Background(),
+				orderID: testutil.TestOrderID,
 			},
+			want: func() model.Order {
+				order := testutil.MakeOrder(t)
+				order.Status = model.StatusCanceled
+
+				return order
+			}(),
 			err: nil,
 			mock: func(repo *mockOrder.OrderRepository, manager *mockOrder.TransactionManager, args args) {
 				order := testutil.MakeOrder(t)
 
-				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(
-					func(ctx context.Context, callback func(ctx context.Context) error) error {
-						return callback(ctx)
-					},
-				)
-				repo.On("GetByUUID", args.ctx, args.orderUUID).Once().Return(order, nil)
+				canceledOrder := order
+				canceledOrder.Status = model.StatusCanceled
 
-				order.Info.Status = model.StatusCanceled
-
-				repo.On("Update", args.ctx, args.orderUUID, order.Info).Once().Return(nil)
+				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(func(ctx context.Context, callback func(context.Context) error) error {
+					return callback(ctx)
+				})
+				repo.On("GetByIDWithLock", args.ctx, args.orderID).Once().Return(order, nil)
+				repo.On("Update", args.ctx, canceledOrder).Once().Return(canceledOrder, nil)
 			},
 		},
 		{
-			name: "repository error on get: wrapped error",
+			name: "repository error on get: returns wrapped error",
 			args: args{
-				ctx:       context.Background(),
-				orderUUID: testutil.TestOrderUUID,
+				ctx:     context.Background(),
+				orderID: testutil.TestOrderID,
 			},
-			err: testutil.ErrRepository,
+			want: model.Order{},
+			err:  testutil.ErrRepository,
 			mock: func(repo *mockOrder.OrderRepository, manager *mockOrder.TransactionManager, args args) {
-				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(
-					func(ctx context.Context, callback func(ctx context.Context) error) error {
-						return callback(ctx)
-					},
-				)
-				repo.On("GetByUUID", args.ctx, args.orderUUID).Once().Return(model.Order{}, testutil.ErrRepository)
-				repo.AssertNotCalled(t, "Update", mock.Anything, mock.Anything, mock.Anything)
+				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(func(ctx context.Context, callback func(context.Context) error) error {
+					return callback(ctx)
+				})
+				repo.On("GetByIDWithLock", args.ctx, args.orderID).Once().Return(model.Order{}, testutil.ErrRepository)
+				repo.AssertNotCalled(t, "Update", mock.Anything, mock.Anything)
 			},
 		},
 		{
-			name: "already canceled: returns ErrStatusCanceled, no update",
+			name: "already canceled: returns domain error and does not update",
 			args: args{
-				ctx:       context.Background(),
-				orderUUID: testutil.TestOrderUUID,
+				ctx:     context.Background(),
+				orderID: testutil.TestOrderID,
 			},
-			err: errs.ErrOrderAlreadyCanceled,
+			want: model.Order{},
+			err:  errs.ErrOrderAlreadyCanceled,
 			mock: func(repo *mockOrder.OrderRepository, manager *mockOrder.TransactionManager, args args) {
 				order := testutil.MakeOrder(t)
-				order.Info.Status = model.StatusCanceled
+				order.Status = model.StatusCanceled
 
-				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(
-					func(ctx context.Context, callback func(ctx context.Context) error) error {
-						return callback(ctx)
-					},
-				)
-				repo.On("GetByUUID", args.ctx, args.orderUUID).Once().Return(order, nil)
-				repo.AssertNotCalled(t, "Update", mock.Anything, mock.Anything, mock.Anything)
+				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(func(ctx context.Context, callback func(context.Context) error) error {
+					return callback(ctx)
+				})
+				repo.On("GetByIDWithLock", args.ctx, args.orderID).Once().Return(order, nil)
+				repo.AssertNotCalled(t, "Update", mock.Anything, mock.Anything)
 			},
 		},
 		{
-			name: "already paid: returns ErrStatusPaid, no update",
+			name: "already paid: returns domain error and does not update",
 			args: args{
-				ctx:       context.Background(),
-				orderUUID: testutil.TestOrderUUID,
+				ctx:     context.Background(),
+				orderID: testutil.TestOrderID,
 			},
-			err: errs.ErrOrderAlreadyPaid,
+			want: model.Order{},
+			err:  errs.ErrOrderAlreadyPaid,
 			mock: func(repo *mockOrder.OrderRepository, manager *mockOrder.TransactionManager, args args) {
 				order := testutil.MakeOrder(t)
-				order.Info.Status = model.StatusPaid
+				order.Status = model.StatusPaid
 
-				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(
-					func(ctx context.Context, callback func(ctx context.Context) error) error {
-						return callback(ctx)
-					},
-				)
-				repo.On("GetByUUID", args.ctx, args.orderUUID).Once().Return(order, nil)
-				repo.AssertNotCalled(t, "Update", mock.Anything, mock.Anything, mock.Anything)
+				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(func(ctx context.Context, callback func(context.Context) error) error {
+					return callback(ctx)
+				})
+				repo.On("GetByIDWithLock", args.ctx, args.orderID).Once().Return(order, nil)
+				repo.AssertNotCalled(t, "Update", mock.Anything, mock.Anything)
 			},
 		},
 		{
-			name: "repository error on update: wrapped error",
+			name: "repository error on update: returns wrapped error",
 			args: args{
-				ctx:       context.Background(),
-				orderUUID: testutil.TestOrderUUID,
+				ctx:     context.Background(),
+				orderID: testutil.TestOrderID,
 			},
-			err: testutil.ErrRepository,
+			want: model.Order{},
+			err:  testutil.ErrRepository,
 			mock: func(repo *mockOrder.OrderRepository, manager *mockOrder.TransactionManager, args args) {
 				order := testutil.MakeOrder(t)
 
-				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(
-					func(ctx context.Context, callback func(ctx context.Context) error) error {
-						return callback(ctx)
-					},
-				)
-				repo.On("GetByUUID", args.ctx, args.orderUUID).Once().Return(order, nil)
+				canceledOrder := order
+				canceledOrder.Status = model.StatusCanceled
 
-				order.Info.Status = model.StatusCanceled
-
-				repo.On("Update", args.ctx, args.orderUUID, order.Info).Once().Return(testutil.ErrRepository)
+				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(func(ctx context.Context, callback func(context.Context) error) error {
+					return callback(ctx)
+				})
+				repo.On("GetByIDWithLock", args.ctx, args.orderID).Once().Return(order, nil)
+				repo.On("Update", args.ctx, canceledOrder).Once().Return(model.Order{}, testutil.ErrRepository)
 			},
 		},
 	}
@@ -348,16 +371,18 @@ func TestCancelOrder(t *testing.T) {
 			test.mock(repository, manager, test.args)
 
 			svc := service.New(repository, inventoryPort, paymentPort, manager)
-			err := svc.CancelOrder(test.args.ctx, test.args.orderUUID)
 
+			got, err := svc.CancelOrder(test.args.ctx, test.args.orderID)
 			if test.err != nil {
 				require.Error(t, err)
 				require.ErrorIs(t, err, test.err)
+				require.Empty(t, got)
 
 				return
 			}
 
 			require.NoError(t, err)
+			require.Equal(t, test.want, got)
 		})
 	}
 }
@@ -365,155 +390,152 @@ func TestCancelOrder(t *testing.T) {
 func TestPayOrder(t *testing.T) {
 	type args struct {
 		ctx           context.Context
-		orderUUID     uuid.UUID
+		orderID       uuid.UUID
 		paymentMethod model.PaymentMethod
 	}
 
 	tests := []struct {
 		name string
 		args args
-		want uuid.UUID
+		want model.Order
 		err  error
-		mock func(repo *mockOrder.OrderRepository, port *mockOrder.PaymentPort, manager *mockOrder.TransactionManager, args args)
+		mock func(*mockOrder.OrderRepository, *mockOrder.PaymentPort, *mockOrder.TransactionManager, args)
 	}{
 		{
-			name: "ok: pays, updates order with PAID + transactionUUID",
+			name: "ok: pending order becomes paid",
 			args: args{
 				ctx:           context.Background(),
-				orderUUID:     testutil.TestOrderUUID,
+				orderID:       testutil.TestOrderID,
 				paymentMethod: model.PaymentMethodCard,
 			},
-			want: testutil.TestTransactionUUID,
-			err:  nil,
+			want: func() model.Order {
+				order := testutil.MakeOrder(t)
+				order.PaymentMethod = model.PaymentMethodCard
+				order.Status = model.StatusPaid
+				order.TransactionID = testutil.TestTransactionID
+
+				return order
+			}(),
+			err: nil,
 			mock: func(repo *mockOrder.OrderRepository, port *mockOrder.PaymentPort, manager *mockOrder.TransactionManager, args args) {
 				order := testutil.MakeOrder(t)
 
-				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(
-					func(ctx context.Context, callback func(ctx context.Context) error) error {
-						return callback(ctx)
-					},
-				)
-				repo.On("GetByUUID", args.ctx, args.orderUUID).Once().Return(order, nil)
-				port.On("PayOrder", args.ctx, args.orderUUID, args.paymentMethod).Once().Return(testutil.TestTransactionUUID, nil)
+				paidOrder := order
+				paidOrder.PaymentMethod = args.paymentMethod
+				paidOrder.Status = model.StatusPaid
+				paidOrder.TransactionID = testutil.TestTransactionID
 
-				order.Info.Status = model.StatusPaid
-				order.Info.TransactionUUID = testutil.TestTransactionUUID
-
-				repo.On("Update", args.ctx, args.orderUUID, order.Info).Once().Return(nil)
+				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(func(ctx context.Context, callback func(context.Context) error) error {
+					return callback(ctx)
+				})
+				repo.On("GetByIDWithLock", args.ctx, args.orderID).Once().Return(order, nil)
+				port.On("PayOrder", args.ctx, args.orderID, args.paymentMethod).Once().Return(testutil.TestTransactionID, nil)
+				repo.On("Update", args.ctx, paidOrder).Once().Return(paidOrder, nil)
 			},
 		},
 		{
-			name: "repository error on get: wrapped error",
+			name: "repository error on get: returns wrapped error",
 			args: args{
 				ctx:           context.Background(),
-				orderUUID:     testutil.TestOrderUUID,
+				orderID:       testutil.TestOrderID,
 				paymentMethod: model.PaymentMethodCard,
 			},
-			want: uuid.Nil,
+			want: model.Order{},
 			err:  testutil.ErrRepository,
 			mock: func(repo *mockOrder.OrderRepository, port *mockOrder.PaymentPort, manager *mockOrder.TransactionManager, args args) {
-				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(
-					func(ctx context.Context, callback func(ctx context.Context) error) error {
-						return callback(ctx)
-					},
-				)
-				repo.On("GetByUUID", args.ctx, args.orderUUID).Once().Return(model.Order{}, testutil.ErrRepository)
-				port.AssertNotCalled(t, "PayOrder", mock.Anything, mock.Anything)
+				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(func(ctx context.Context, callback func(context.Context) error) error {
+					return callback(ctx)
+				})
+				repo.On("GetByIDWithLock", args.ctx, args.orderID).Once().Return(model.Order{}, testutil.ErrRepository)
+				port.AssertNotCalled(t, "PayOrder", mock.Anything, mock.Anything, mock.Anything)
 				repo.AssertNotCalled(t, "Update", mock.Anything, mock.Anything)
 			},
 		},
 		{
-			name: "already canceled: returns ErrStatusCanceled, no payment, no update",
+			name: "already canceled: returns domain error and does not pay",
 			args: args{
 				ctx:           context.Background(),
-				orderUUID:     testutil.TestOrderUUID,
+				orderID:       testutil.TestOrderID,
 				paymentMethod: model.PaymentMethodCard,
 			},
-			want: uuid.Nil,
+			want: model.Order{},
 			err:  errs.ErrOrderAlreadyCanceled,
 			mock: func(repo *mockOrder.OrderRepository, port *mockOrder.PaymentPort, manager *mockOrder.TransactionManager, args args) {
 				order := testutil.MakeOrder(t)
-				order.Info.Status = model.StatusCanceled
+				order.Status = model.StatusCanceled
 
-				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(
-					func(ctx context.Context, callback func(ctx context.Context) error) error {
-						return callback(ctx)
-					},
-				)
-				repo.On("GetByUUID", args.ctx, args.orderUUID).Once().Return(order, nil)
-				port.AssertNotCalled(t, "PayOrder", mock.Anything, mock.Anything)
+				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(func(ctx context.Context, callback func(context.Context) error) error {
+					return callback(ctx)
+				})
+				repo.On("GetByIDWithLock", args.ctx, args.orderID).Once().Return(order, nil)
+				port.AssertNotCalled(t, "PayOrder", mock.Anything, mock.Anything, mock.Anything)
 				repo.AssertNotCalled(t, "Update", mock.Anything, mock.Anything)
 			},
 		},
 		{
-			name: "already paid: returns ErrStatusPaid, no payment, no update",
+			name: "already paid: returns domain error and does not pay",
 			args: args{
 				ctx:           context.Background(),
-				orderUUID:     testutil.TestOrderUUID,
+				orderID:       testutil.TestOrderID,
 				paymentMethod: model.PaymentMethodCard,
 			},
-			want: uuid.Nil,
+			want: model.Order{},
 			err:  errs.ErrOrderAlreadyPaid,
 			mock: func(repo *mockOrder.OrderRepository, port *mockOrder.PaymentPort, manager *mockOrder.TransactionManager, args args) {
 				order := testutil.MakeOrder(t)
-				order.Info.Status = model.StatusPaid
+				order.Status = model.StatusPaid
 
-				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(
-					func(ctx context.Context, callback func(ctx context.Context) error) error {
-						return callback(ctx)
-					},
-				)
-				repo.On("GetByUUID", args.ctx, args.orderUUID).Once().Return(order, nil)
-				port.AssertNotCalled(t, "PayOrder", mock.Anything, mock.Anything)
+				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(func(ctx context.Context, callback func(context.Context) error) error {
+					return callback(ctx)
+				})
+				repo.On("GetByIDWithLock", args.ctx, args.orderID).Once().Return(order, nil)
+				port.AssertNotCalled(t, "PayOrder", mock.Anything, mock.Anything, mock.Anything)
 				repo.AssertNotCalled(t, "Update", mock.Anything, mock.Anything)
 			},
 		},
 		{
-			name: "payment port error: wrapped error, no update",
+			name: "payment port error: returns wrapped error and does not update",
 			args: args{
 				ctx:           context.Background(),
-				orderUUID:     testutil.TestOrderUUID,
+				orderID:       testutil.TestOrderID,
 				paymentMethod: model.PaymentMethodCard,
 			},
-			want: uuid.Nil,
+			want: model.Order{},
 			err:  testutil.ErrPaymentPort,
 			mock: func(repo *mockOrder.OrderRepository, port *mockOrder.PaymentPort, manager *mockOrder.TransactionManager, args args) {
 				order := testutil.MakeOrder(t)
 
-				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(
-					func(ctx context.Context, callback func(ctx context.Context) error) error {
-						return callback(ctx)
-					},
-				)
-				repo.On("GetByUUID", args.ctx, args.orderUUID).Once().Return(order, nil)
-				port.On("PayOrder", args.ctx, args.orderUUID, args.paymentMethod).Once().Return(uuid.Nil, testutil.ErrPaymentPort)
+				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(func(ctx context.Context, callback func(context.Context) error) error {
+					return callback(ctx)
+				})
+				repo.On("GetByIDWithLock", args.ctx, args.orderID).Once().Return(order, nil)
+				port.On("PayOrder", args.ctx, args.orderID, args.paymentMethod).Once().Return(uuid.Nil, testutil.ErrPaymentPort)
 				repo.AssertNotCalled(t, "Update", mock.Anything, mock.Anything)
 			},
 		},
 		{
-			name: "repository error on update: wrapped error",
+			name: "repository error on update: returns wrapped error",
 			args: args{
 				ctx:           context.Background(),
-				orderUUID:     testutil.TestOrderUUID,
+				orderID:       testutil.TestOrderID,
 				paymentMethod: model.PaymentMethodCard,
 			},
-			want: uuid.Nil,
+			want: model.Order{},
 			err:  testutil.ErrRepository,
 			mock: func(repo *mockOrder.OrderRepository, port *mockOrder.PaymentPort, manager *mockOrder.TransactionManager, args args) {
 				order := testutil.MakeOrder(t)
 
-				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(
-					func(ctx context.Context, callback func(ctx context.Context) error) error {
-						return callback(ctx)
-					},
-				)
-				repo.On("GetByUUID", args.ctx, args.orderUUID).Once().Return(order, nil)
-				port.On("PayOrder", args.ctx, args.orderUUID, args.paymentMethod).Once().Return(testutil.TestTransactionUUID, nil)
+				paidOrder := order
+				paidOrder.PaymentMethod = args.paymentMethod
+				paidOrder.Status = model.StatusPaid
+				paidOrder.TransactionID = testutil.TestTransactionID
 
-				order.Info.Status = model.StatusPaid
-				order.Info.TransactionUUID = testutil.TestTransactionUUID
-
-				repo.On("Update", args.ctx, args.orderUUID, order.Info).Once().Return(testutil.ErrRepository)
+				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(func(ctx context.Context, callback func(context.Context) error) error {
+					return callback(ctx)
+				})
+				repo.On("GetByIDWithLock", args.ctx, args.orderID).Once().Return(order, nil)
+				port.On("PayOrder", args.ctx, args.orderID, args.paymentMethod).Once().Return(testutil.TestTransactionID, nil)
+				repo.On("Update", args.ctx, paidOrder).Once().Return(model.Order{}, testutil.ErrRepository)
 			},
 		},
 	}
@@ -531,12 +553,12 @@ func TestPayOrder(t *testing.T) {
 
 			svc := service.New(repository, inventoryPort, paymentPort, manager)
 
-			got, err := svc.PayOrder(test.args.ctx, test.args.orderUUID, test.args.paymentMethod)
-
+			got, err := svc.PayOrder(test.args.ctx, test.args.orderID, test.args.paymentMethod)
 			if test.err != nil {
 				require.Error(t, err)
 				require.ErrorIs(t, err, test.err)
-				require.Equal(t, uuid.Nil, got)
+				require.Empty(t, got)
+
 				return
 			}
 

@@ -7,10 +7,9 @@ package mock
 import (
 	"context"
 
+	"github.com/ekuzm/rocket-factory/order/internal/model"
 	"github.com/google/uuid"
 	mock "github.com/stretchr/testify/mock"
-
-	"github.com/ekuzm/rocket-factory/order/internal/model"
 )
 
 // NewPaymentPort creates a new instance of PaymentPort. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
@@ -18,8 +17,7 @@ import (
 func NewPaymentPort(t interface {
 	mock.TestingT
 	Cleanup(func())
-},
-) *PaymentPort {
+}) *PaymentPort {
 	mock := &PaymentPort{}
 	mock.Mock.Test(t)
 
@@ -78,7 +76,7 @@ type PaymentPort_PayOrder_Call struct {
 //   - ctx context.Context
 //   - orderUUID uuid.UUID
 //   - paymentMethod model.PaymentMethod
-func (_e *PaymentPort_Expecter) PayOrder(ctx, orderUUID, paymentMethod interface{}) *PaymentPort_PayOrder_Call {
+func (_e *PaymentPort_Expecter) PayOrder(ctx interface{}, orderUUID interface{}, paymentMethod interface{}) *PaymentPort_PayOrder_Call {
 	return &PaymentPort_PayOrder_Call{Call: _e.mock.On("PayOrder", ctx, orderUUID, paymentMethod)}
 }
 
