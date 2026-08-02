@@ -144,7 +144,7 @@ func (a *app) initServer() error {
 
 	server := grpc.NewServer(
 		grpc.StatsHandler(otelgrpc.NewServerHandler()),
-		grpc.ChainUnaryInterceptor(interceptor.RequestLogger(), interceptor.MappingErrors()),
+		grpc.UnaryInterceptor(interceptor.MappingErrors()),
 	)
 
 	inventoryV1.RegisterInventoryServiceServer(server, api.New(inventoryService))

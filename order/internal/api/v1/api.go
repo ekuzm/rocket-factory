@@ -74,20 +74,21 @@ func (a *api) Ping(ctx context.Context) error {
 }
 
 func (a *api) NewError(ctx context.Context, err error) *orderV1.GenericErrorStatusCode {
-	var apiError *errs.APIError
+	var apiError errs.APIError
 
 	if errors.As(err, &apiError) {
 		slog.Warn("Request failed", slog.Any("error", err))
 		return &orderV1.GenericErrorStatusCode{
-			StatusCode: apiError.Code,
+			StatusCode: apiError.HTTPStatus(),
 			Response: orderV1.GenericError{
-				Code:    orderV1.NewOptInt(apiError.Code),
-				Message: orderV1.NewOptString(apiError.Msg),
+				Code:    orderV1.NewOptInt(apiError.HTTPStatus()),
+				Message: orderV1.NewOptString(apiError.Message()),
 			},
 		}
 	}
 
 	slog.Error("Request failed with unexpected error", slog.Any("error", err))
+
 	return &orderV1.GenericErrorStatusCode{
 		StatusCode: http.StatusInternalServerError,
 		Response: orderV1.GenericError{

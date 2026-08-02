@@ -18,11 +18,11 @@ func MappingErrors() grpc.UnaryServerInterceptor {
 		info *grpc.UnaryServerInfo,
 		handler grpc.UnaryHandler,
 	) (any, error) {
-		apiErr := &errs.APIError{}
+		grpcErr := &errs.GRPCError{}
 		resp, err := handler(ctx, req)
 		if err != nil {
-			if errors.As(err, &apiErr) {
-				return nil, status.Error(codes.Code(apiErr.Code), apiErr.Msg)
+			if errors.As(err, &grpcErr) {
+				return nil, status.Error(grpcErr.GRPCCode(), grpcErr.Message())
 			}
 
 			return nil, status.Error(codes.Internal, err.Error())

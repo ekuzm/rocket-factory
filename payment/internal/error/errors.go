@@ -7,6 +7,6 @@ import (
 )
 
 var (
-	ErrInvalidOrderUUID     = errs.New("invalid order uuid", int(codes.InvalidArgument))
-	ErrInvalidPaymentMethod = errs.New("invalid payment method", int(codes.InvalidArgument))
+	ErrInvalidOrderUUID     = errs.NewGRPCError("invalid order uuid", codes.InvalidArgument)
+	ErrInvalidPaymentMethod = errs.NewGRPCError("invalid payment method", codes.InvalidArgument)
 )

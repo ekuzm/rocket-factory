@@ -344,10 +344,10 @@ func TestNewError(t *testing.T) {
 				err: testutil.ErrAPI,
 			},
 			want: &orderV1.GenericErrorStatusCode{
-				StatusCode: testutil.ErrAPI.Code,
+				StatusCode: testutil.ErrAPI.HTTPStatus(),
 				Response: orderV1.GenericError{
-					Code:    orderV1.NewOptInt(testutil.ErrAPI.Code),
-					Message: orderV1.NewOptString(testutil.ErrAPI.Msg),
+					Code:    orderV1.NewOptInt(testutil.ErrAPI.HTTPStatus()),
+					Message: orderV1.NewOptString(testutil.ErrAPI.Message()),
 				},
 			},
 		},

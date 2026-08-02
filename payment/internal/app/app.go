@@ -120,7 +120,7 @@ func (a *app) initServer() error {
 
 	server := grpc.NewServer(
 		grpc.StatsHandler(otelgrpc.NewServerHandler()),
-		grpc.ChainUnaryInterceptor(interceptor.RequestLogger(), interceptor.MappingErrors()),
+		grpc.UnaryInterceptor(interceptor.MappingErrors()),
 	)
 
 	paymentV1.RegisterPaymentServiceServer(server, api)

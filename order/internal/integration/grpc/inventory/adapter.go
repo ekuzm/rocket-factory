@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/ekuzm/rocket-factory/order/internal/model/supplier"
+	apierrs "github.com/ekuzm/rocket-factory/platform/pkg/error"
 	inventoryV1 "github.com/ekuzm/rocket-factory/shared/pkg/proto/inventory/v1"
 )
 
@@ -25,12 +26,12 @@ func (a *adapter) ListParts(ctx context.Context, filter supplier.Filter) ([]supp
 
 	resp, err := a.grpcClient.ListParts(ctx, req)
 	if err != nil {
-		return nil, fmt.Errorf("list parts: %w", err)
+		return nil, fmt.Errorf("list parts: %w", apierrs.FromGRPCError(err))
 	}
 
 	parts, err := partsToModel(resp.Parts)
 	if err != nil {
-		return nil, fmt.Errorf("parts to model: %w", err)
+		return nil, fmt.Errorf("parts to model: %w", apierrs.FromGRPCError(err))
 	}
 
 	return parts, nil

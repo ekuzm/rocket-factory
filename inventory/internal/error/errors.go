@@ -7,7 +7,7 @@ import (
 )
 
 var (
-	ErrInvalidPartID = errs.New("invalid part id", int(codes.InvalidArgument))
-	ErrNilFilter     = errs.New("filter is nil", int(codes.InvalidArgument))
-	ErrPartNotFound  = errs.New("part not found", int(codes.NotFound))
+	ErrInvalidPartID = errs.NewGRPCError("invalid part id", codes.InvalidArgument)
+	ErrNilFilter     = errs.NewGRPCError("filter is nil", codes.InvalidArgument)
+	ErrPartNotFound  = errs.NewGRPCError("part not found", codes.NotFound)
 )
