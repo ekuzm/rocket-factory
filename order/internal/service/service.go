@@ -3,8 +3,6 @@ package service
 import (
 	"context"
 	"fmt"
-	"log/slog"
-	"time"
 
 	"github.com/google/uuid"
 
@@ -12,13 +10,13 @@ import (
 	errs "github.com/ekuzm/rocket-factory/order/internal/error"
 	"github.com/ekuzm/rocket-factory/order/internal/model"
 	"github.com/ekuzm/rocket-factory/order/internal/model/supplier"
-	"github.com/ekuzm/rocket-factory/order/internal/service/dto"
 )
 
 type OrderRepository interface {
-	Save(ctx context.Context, order model.Order) error
-	GetByUUID(ctx context.Context, uuid uuid.UUID) (model.Order, error)
-	Update(ctx context.Context, uuid uuid.UUID, info model.OrderInfo) error
+	Save(ctx context.Context, userID uuid.UUID, partIDs uuid.UUIDs, totalPrice float64) (model.Order, error)
+	GetByID(ctx context.Context, id uuid.UUID) (model.Order, error)
+	GetByIDWithLock(ctx context.Context, id uuid.UUID) (model.Order, error)
+	Update(ctx context.Context, order model.Order) (model.Order, error)
 }
 
 type InventoryPort interface {
@@ -56,45 +54,46 @@ func New(
 	}
 }
 
-func (s *service) CreateOrder(ctx context.Context, userUUID uuid.UUID, partUUIDs uuid.UUIDs) (summary dto.Summary, err error) {
+func (s *service) CreateOrder(ctx context.Context, userUUID uuid.UUID, partUUIDs uuid.UUIDs) (model.Order, error) {
+	if len(partUUIDs) == 0 {
+		return model.Order{}, errs.ErrInvalidPartUUIDs
+	}
+
 	parts, err := s.inventoryPort.ListParts(ctx, supplier.Filter{UUIDs: partUUIDs})
 	if err != nil {
-		return dto.Summary{}, fmt.Errorf("inventory port: %w", err)
+		return model.Order{}, fmt.Errorf("inventory port: %w", err)
 	}
 
-	var totalPrice float64
-
-	for _, part := range parts {
-		totalPrice += part.Price
-	}
-
-	order := model.Order{
-		UUID: uuid.New(),
-		Info: model.OrderInfo{
-			UserUUID:   userUUID,
-			PartUUIDs:  partUUIDs,
-			TotalPrice: totalPrice,
-			Status:     model.StatusPendingPayment,
-		},
-		CreatedAt: time.Now(),
-	}
-
+	var order model.Order
 	err = s.manager.Wrap(ctx, func(ctx context.Context) error {
-		if err := s.repository.Save(ctx, order); err != nil {
-			return fmt.Errorf("save order: %w", err)
+		saved, errSave := s.repository.Save(ctx, userUUID, partUUIDs, calculateTotalPrice(parts))
+		if errSave != nil {
+			return fmt.Errorf("save order: %w", errSave)
 		}
+
+		order = saved
 
 		return nil
 	})
 	if err != nil {
-		return dto.Summary{}, err
+		return model.Order{}, fmt.Errorf("transaction wrapper: %w", err)
 	}
 
-	return dto.Summary{OrderUUID: order.UUID, TotalPrice: order.Info.TotalPrice}, nil
+	return order, nil
 }
 
-func (s *service) GetOrder(ctx context.Context, uuid uuid.UUID) (order model.Order, err error) {
-	order, err = s.repository.GetByUUID(ctx, uuid)
+func calculateTotalPrice(parts []supplier.Part) float64 {
+	var total float64
+
+	for _, part := range parts {
+		total += part.Price
+	}
+
+	return total
+}
+
+func (s *service) GetOrder(ctx context.Context, uuid uuid.UUID) (model.Order, error) {
+	order, err := s.repository.GetByID(ctx, uuid)
 	if err != nil {
 		return model.Order{}, fmt.Errorf("repository: %w", err)
 	}
@@ -102,69 +101,79 @@ func (s *service) GetOrder(ctx context.Context, uuid uuid.UUID) (order model.Ord
 	return order, nil
 }
 
-func (s *service) CancelOrder(ctx context.Context, uuid uuid.UUID) (err error) {
-	err = s.manager.Wrap(ctx, func(ctx context.Context) error {
-		order, err := s.repository.GetByUUID(ctx, uuid)
+func (s *service) CancelOrder(ctx context.Context, uuid uuid.UUID) (model.Order, error) {
+	var order model.Order
+
+	err := s.manager.Wrap(ctx, func(ctx context.Context) error {
+		curr, err := s.repository.GetByIDWithLock(ctx, uuid)
 		if err != nil {
 			return fmt.Errorf("repository: %w", err)
 		}
 
-		if order.Info.Status == model.StatusCanceled {
+		if curr.Status == model.StatusCanceled {
 			return errs.ErrOrderAlreadyCanceled
 		}
 
-		if order.Info.Status == model.StatusPaid {
+		if curr.Status == model.StatusPaid {
 			return errs.ErrOrderAlreadyPaid
 		}
 
-		order.Info.Status = model.StatusCanceled
+		curr.Status = model.StatusCanceled
 
-		if err = s.repository.Update(ctx, uuid, order.Info); err != nil {
+		canceled, err := s.repository.Update(ctx, curr)
+		if err != nil {
 			return fmt.Errorf("repository: %w", err)
 		}
+
+		order = canceled
 
 		return nil
 	})
 	if err != nil {
-		return err
+		return model.Order{}, err
 	}
 
-	return nil
+	return order, nil
 }
 
-func (s *service) PayOrder(ctx context.Context, orderUUID uuid.UUID, paymentMethod model.PaymentMethod) (transactionUUID uuid.UUID, err error) {
-	err = s.manager.Wrap(ctx, func(ctx context.Context) error {
-		order, err := s.repository.GetByUUID(ctx, orderUUID)
+func (s *service) PayOrder(ctx context.Context, orderUUID uuid.UUID, paymentMethod model.PaymentMethod) (model.Order, error) {
+	var order model.Order
+
+	err := s.manager.Wrap(ctx, func(ctx context.Context) error {
+		curr, err := s.repository.GetByIDWithLock(ctx, orderUUID)
 		if err != nil {
-			return fmt.Errorf("repository: %w", err)
+			return fmt.Errorf("get order by uuid with lock : %w", err)
 		}
 
-		if order.Info.Status == model.StatusCanceled {
+		if curr.Status == model.StatusCanceled {
 			return errs.ErrOrderAlreadyCanceled
 		}
 
-		if order.Info.Status == model.StatusPaid {
+		if curr.Status == model.StatusPaid {
 			return errs.ErrOrderAlreadyPaid
 		}
 
-		transactionUUID, err = s.paymentPort.PayOrder(ctx, orderUUID, paymentMethod)
+		id, err := s.paymentPort.PayOrder(ctx, orderUUID, paymentMethod)
 		if err != nil {
-			return fmt.Errorf("payment port: %w", err)
+			return fmt.Errorf("pay order: %w", err)
 		}
 
-		order.Info.PaymentMethod = paymentMethod
-		order.Info.Status = model.StatusPaid
-		order.Info.TransactionUUID = transactionUUID
+		curr.PaymentMethod = paymentMethod
+		curr.Status = model.StatusPaid
+		curr.TransactionID = id
 
-		if err = s.repository.Update(ctx, orderUUID, order.Info); err != nil {
+		paid, err := s.repository.Update(ctx, curr)
+		if err != nil {
 			return fmt.Errorf("repository: %w", err)
 		}
+
+		order = paid
 
 		return nil
 	})
 	if err != nil {
-		return uuid.Nil, err
+		return model.Order{}, err
 	}
 
-	return transactionUUID, nil
+	return order, nil
 }
