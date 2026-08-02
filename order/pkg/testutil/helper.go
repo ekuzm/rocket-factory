@@ -56,7 +56,7 @@ func MakePart(t *testing.T) supplier.Part {
 	t.Helper()
 
 	return supplier.Part{
-		UUID:          TestPartID,
+		ID:            TestPartID,
 		Name:          "test-part-name",
 		Description:   "test-part-description",
 		Price:         TestPartPrice,

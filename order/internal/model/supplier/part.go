@@ -1,13 +1,11 @@
 package supplier
 
 import (
-	"time"
-
 	"github.com/google/uuid"
 )
 
 type Part struct {
-	UUID          uuid.UUID
+	ID            uuid.UUID
 	Name          string
 	Description   string
 	Price         float64
@@ -17,8 +15,6 @@ type Part struct {
 	Category      Category
 	Tags          []string
 	Metadata      map[string]*Value
-	CreatedAt     time.Time
-	UpdateAt      *time.Time
 }
 
 type Dimensions struct {
@@ -45,7 +41,7 @@ const (
 )
 
 type Filter struct {
-	UUIDs                 uuid.UUIDs
+	IDs                   uuid.UUIDs
 	Names                 []string
 	Categories            []Category
 	ManufacturerCountries []string

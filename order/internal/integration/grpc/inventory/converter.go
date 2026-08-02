@@ -2,7 +2,6 @@ package inventory
 
 import (
 	"fmt"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/samber/lo"
@@ -35,7 +34,7 @@ func categoriesToGRPC(categories []supplier.Category) []inventoryV1.Category {
 
 func filterToGRPC(filter supplier.Filter) *inventoryV1.PartsFilter {
 	return &inventoryV1.PartsFilter{
-		Uuids:                 filter.UUIDs.Strings(),
+		Ids:                   filter.IDs.Strings(),
 		Names:                 filter.Names,
 		Categories:            categoriesToGRPC(filter.Categories),
 		ManufacturerCountries: filter.ManufacturerCountries,
@@ -78,23 +77,13 @@ func partsToModel(parts []*inventoryV1.Part) ([]supplier.Part, error) {
 			}
 		}
 
-		var createdAt time.Time
-		if part.CreatedAt != nil {
-			createdAt = part.CreatedAt.AsTime()
-		}
-
-		var updatedAt *time.Time
-		if part.UpdatedAt != nil {
-			updatedAt = lo.ToPtr(part.UpdatedAt.AsTime())
-		}
-
-		uuid, err := uuid.Parse(part.Uuid)
+		id, err := uuid.Parse(part.Id)
 		if err != nil {
 			return nil, fmt.Errorf("uuid.Parse: %w", err)
 		}
 
 		out[ind] = supplier.Part{
-			UUID:          uuid,
+			ID:            id,
 			Name:          part.Name,
 			Description:   part.Description,
 			Price:         part.Price,
@@ -104,8 +93,6 @@ func partsToModel(parts []*inventoryV1.Part) ([]supplier.Part, error) {
 			Category:      categoryToModel[part.Category],
 			Tags:          part.Tags,
 			Metadata:      metadataToModel(part.Metadata),
-			CreatedAt:     createdAt,
-			UpdateAt:      updatedAt,
 		}
 	}
 

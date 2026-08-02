@@ -45,7 +45,7 @@ func TestCreateOrder(t *testing.T) {
 				part := testutil.MakePart(t)
 				order := testutil.MakeOrder(t)
 
-				port.On("ListParts", args.ctx, supplier.Filter{UUIDs: args.partIDs}).Once().Return([]supplier.Part{part}, nil)
+				port.On("ListParts", args.ctx, supplier.Filter{IDs: args.partIDs}).Once().Return([]supplier.Part{part}, nil)
 				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(func(ctx context.Context, callback func(context.Context) error) error {
 					return callback(ctx)
 				})
@@ -60,7 +60,7 @@ func TestCreateOrder(t *testing.T) {
 				partIDs: uuid.UUIDs{},
 			},
 			want: model.Order{},
-			err:  errs.ErrInvalidPartUUIDs,
+			err:  errs.ErrInvalidPartIDs,
 			mock: func(repo *mockOrder.OrderRepository, port *mockOrder.InventoryPort, manager *mockOrder.TransactionManager, args args) {
 				port.AssertNotCalled(t, "ListParts", mock.Anything, mock.Anything)
 				manager.AssertNotCalled(t, "Wrap", mock.Anything, mock.Anything)
@@ -79,7 +79,7 @@ func TestCreateOrder(t *testing.T) {
 			want: model.Order{},
 			err:  testutil.ErrInventoryPort,
 			mock: func(repo *mockOrder.OrderRepository, port *mockOrder.InventoryPort, manager *mockOrder.TransactionManager, args args) {
-				port.On("ListParts", args.ctx, supplier.Filter{UUIDs: args.partIDs}).Once().Return(nil, testutil.ErrInventoryPort)
+				port.On("ListParts", args.ctx, supplier.Filter{IDs: args.partIDs}).Once().Return(nil, testutil.ErrInventoryPort)
 				manager.AssertNotCalled(t, "Wrap", mock.Anything, mock.Anything)
 				repo.AssertNotCalled(t, "Save", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 			},
@@ -98,7 +98,7 @@ func TestCreateOrder(t *testing.T) {
 			mock: func(repo *mockOrder.OrderRepository, port *mockOrder.InventoryPort, manager *mockOrder.TransactionManager, args args) {
 				part := testutil.MakePart(t)
 
-				port.On("ListParts", args.ctx, supplier.Filter{UUIDs: args.partIDs}).Once().Return([]supplier.Part{part}, nil)
+				port.On("ListParts", args.ctx, supplier.Filter{IDs: args.partIDs}).Once().Return([]supplier.Part{part}, nil)
 				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(func(ctx context.Context, callback func(context.Context) error) error {
 					return callback(ctx)
 				})
@@ -125,7 +125,7 @@ func TestCreateOrder(t *testing.T) {
 				order := testutil.MakeOrder(t)
 				order.TotalPrice = 0
 
-				port.On("ListParts", args.ctx, supplier.Filter{UUIDs: args.partIDs}).Once().Return([]supplier.Part{}, nil)
+				port.On("ListParts", args.ctx, supplier.Filter{IDs: args.partIDs}).Once().Return([]supplier.Part{}, nil)
 				manager.On("Wrap", args.ctx, mock.AnythingOfType("func(context.Context) error")).Once().Return(func(ctx context.Context, callback func(context.Context) error) error {
 					return callback(ctx)
 				})

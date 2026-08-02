@@ -54,19 +54,19 @@ func New(
 	}
 }
 
-func (s *service) CreateOrder(ctx context.Context, userUUID uuid.UUID, partUUIDs uuid.UUIDs) (model.Order, error) {
+func (s *service) CreateOrder(ctx context.Context, userID uuid.UUID, partUUIDs uuid.UUIDs) (model.Order, error) {
 	if len(partUUIDs) == 0 {
-		return model.Order{}, errs.ErrInvalidPartUUIDs
+		return model.Order{}, errs.ErrInvalidPartIDs
 	}
 
-	parts, err := s.inventoryPort.ListParts(ctx, supplier.Filter{UUIDs: partUUIDs})
+	parts, err := s.inventoryPort.ListParts(ctx, supplier.Filter{IDs: partUUIDs})
 	if err != nil {
 		return model.Order{}, fmt.Errorf("inventory port: %w", err)
 	}
 
 	var order model.Order
 	err = s.manager.Wrap(ctx, func(ctx context.Context) error {
-		saved, errSave := s.repository.Save(ctx, userUUID, partUUIDs, calculateTotalPrice(parts))
+		saved, errSave := s.repository.Save(ctx, userID, partUUIDs, calculateTotalPrice(parts))
 		if errSave != nil {
 			return fmt.Errorf("save order: %w", errSave)
 		}
@@ -92,8 +92,8 @@ func calculateTotalPrice(parts []supplier.Part) float64 {
 	return total
 }
 
-func (s *service) GetOrder(ctx context.Context, uuid uuid.UUID) (model.Order, error) {
-	order, err := s.repository.GetByID(ctx, uuid)
+func (s *service) GetOrder(ctx context.Context, id uuid.UUID) (model.Order, error) {
+	order, err := s.repository.GetByID(ctx, id)
 	if err != nil {
 		return model.Order{}, fmt.Errorf("repository: %w", err)
 	}
@@ -101,11 +101,11 @@ func (s *service) GetOrder(ctx context.Context, uuid uuid.UUID) (model.Order, er
 	return order, nil
 }
 
-func (s *service) CancelOrder(ctx context.Context, uuid uuid.UUID) (model.Order, error) {
+func (s *service) CancelOrder(ctx context.Context, id uuid.UUID) (model.Order, error) {
 	var order model.Order
 
 	err := s.manager.Wrap(ctx, func(ctx context.Context) error {
-		curr, err := s.repository.GetByIDWithLock(ctx, uuid)
+		curr, err := s.repository.GetByIDWithLock(ctx, id)
 		if err != nil {
 			return fmt.Errorf("repository: %w", err)
 		}
@@ -136,13 +136,13 @@ func (s *service) CancelOrder(ctx context.Context, uuid uuid.UUID) (model.Order,
 	return order, nil
 }
 
-func (s *service) PayOrder(ctx context.Context, orderUUID uuid.UUID, paymentMethod model.PaymentMethod) (model.Order, error) {
+func (s *service) PayOrder(ctx context.Context, orderID uuid.UUID, paymentMethod model.PaymentMethod) (model.Order, error) {
 	var order model.Order
 
 	err := s.manager.Wrap(ctx, func(ctx context.Context) error {
-		curr, err := s.repository.GetByIDWithLock(ctx, orderUUID)
+		curr, err := s.repository.GetByIDWithLock(ctx, orderID)
 		if err != nil {
-			return fmt.Errorf("get order by uuid with lock : %w", err)
+			return fmt.Errorf("get order by id with lock : %w", err)
 		}
 
 		if curr.Status == model.StatusCanceled {
@@ -153,7 +153,7 @@ func (s *service) PayOrder(ctx context.Context, orderUUID uuid.UUID, paymentMeth
 			return errs.ErrOrderAlreadyPaid
 		}
 
-		id, err := s.paymentPort.PayOrder(ctx, orderUUID, paymentMethod)
+		id, err := s.paymentPort.PayOrder(ctx, orderID, paymentMethod)
 		if err != nil {
 			return fmt.Errorf("pay order: %w", err)
 		}

@@ -21,9 +21,9 @@ func New(grpcClient paymentV1.PaymentServiceClient) *adapter {
 	}
 }
 
-func (a *adapter) PayOrder(ctx context.Context, orderUUID uuid.UUID, paymentMethod model.PaymentMethod) (uuid.UUID, error) {
+func (a *adapter) PayOrder(ctx context.Context, orderID uuid.UUID, paymentMethod model.PaymentMethod) (uuid.UUID, error) {
 	req := &paymentV1.PayOrderRequest{
-		Uuid:          orderUUID.String(),
+		Id:            orderID.String(),
 		PaymentMethod: paymentMethodToGRPC[paymentMethod],
 	}
 
@@ -32,10 +32,10 @@ func (a *adapter) PayOrder(ctx context.Context, orderUUID uuid.UUID, paymentMeth
 		return uuid.Nil, fmt.Errorf("pay order: %w", err)
 	}
 
-	transactionUUID, err := uuid.Parse(resp.TransactionUuid)
+	transactionID, err := uuid.Parse(resp.TransactionId)
 	if err != nil {
-		return uuid.Nil, fmt.Errorf("transaction UUID: %w", errs.ErrInvalidTransactionUUID)
+		return uuid.Nil, fmt.Errorf("transaction ID: %w", errs.ErrInvalidTransactionID)
 	}
 
-	return transactionUUID, nil
+	return transactionID, nil
 }
