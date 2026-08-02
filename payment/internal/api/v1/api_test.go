@@ -34,12 +34,12 @@ func TestPayOrder(t *testing.T) {
 			args: args{
 				ctx: context.Background(),
 				req: &paymentV1.PayOrderRequest{
-					Uuid:          testutil.TestOrderUUID.String(),
+					Id:            testutil.TestOrderUUID.String(),
 					PaymentMethod: paymentV1.PaymentMethod_PAYMENT_METHOD_CARD,
 				},
 			},
 			want: &paymentV1.PayOrderResponse{
-				TransactionUuid: testutil.TestTransactionUUID.String(),
+				TransactionId: testutil.TestTransactionUUID.String(),
 			},
 			err: nil,
 			mock: func(service *mockPayment.PaymentService, args args) {
@@ -51,7 +51,7 @@ func TestPayOrder(t *testing.T) {
 			args: args{
 				ctx: context.Background(),
 				req: &paymentV1.PayOrderRequest{
-					Uuid:          uuid.Invalid.String(),
+					Id:            uuid.Invalid.String(),
 					PaymentMethod: paymentV1.PaymentMethod_PAYMENT_METHOD_CARD,
 				},
 			},
@@ -66,7 +66,7 @@ func TestPayOrder(t *testing.T) {
 			args: args{
 				ctx: context.Background(),
 				req: &paymentV1.PayOrderRequest{
-					Uuid:          testutil.TestOrderUUID.String(),
+					Id:            testutil.TestOrderUUID.String(),
 					PaymentMethod: paymentV1.PaymentMethod_PAYMENT_METHOD_UNSPECIFIED,
 				},
 			},

@@ -13,22 +13,18 @@ service PaymentService {
 message PayOrderRequest {
     reserved 2;
 
-    string uuid = 1[
-      (validate.rules).string.uuid = true
-    ];
-    PaymentMethod payment_method = 3[
-      (validate.rules).enum.not_in = 0
-    ];
+    string id = 1;
+    PaymentMethod payment_method = 3;
 }
 
 message PayOrderResponse {
-    string transaction_uuid = 1;
+    string transaction_id = 1;
 }
 
 enum PaymentMethod{
     PAYMENT_METHOD_UNSPECIFIED = 0;
     PAYMENT_METHOD_CARD = 1;
-    PAYMENT_METHOD_SPB = 2;
+    PAYMENT_METHOD_SBP = 2;
     PAYMENT_METHOD_CREDIT_CARD = 3;
     PAYMENT_METHOD_INVESTOR_MONEY = 4;
 }

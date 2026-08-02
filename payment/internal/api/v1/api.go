@@ -13,7 +13,7 @@ import (
 )
 
 type PaymentService interface {
-	PayOrder(ctx context.Context, orderUUID uuid.UUID, paymentMethod model.PaymentMethod) (uuid.UUID, error)
+	PayOrder(ctx context.Context, orderID uuid.UUID, paymentMethod model.PaymentMethod) (uuid.UUID, error)
 }
 
 type api struct {
@@ -28,7 +28,7 @@ func New(service PaymentService) *api {
 }
 
 func (a *api) PayOrder(ctx context.Context, req *paymentV1.PayOrderRequest) (*paymentV1.PayOrderResponse, error) {
-	orderUUID, err := uuid.Parse(req.Uuid)
+	orderUUID, err := uuid.Parse(req.Id)
 	if err != nil {
 		return nil, errs.ErrInvalidOrderUUID
 	}
@@ -38,5 +38,5 @@ func (a *api) PayOrder(ctx context.Context, req *paymentV1.PayOrderRequest) (*pa
 		return nil, fmt.Errorf("payment service: %w", err)
 	}
 
-	return &paymentV1.PayOrderResponse{TransactionUuid: transactionUUID.String()}, nil
+	return &paymentV1.PayOrderResponse{TransactionId: transactionUUID.String()}, nil
 }

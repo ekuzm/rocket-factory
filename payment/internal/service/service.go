@@ -20,14 +20,14 @@ func New() *service {
 	return &service{}
 }
 
-func (s *service) PayOrder(ctx context.Context, orderUUID uuid.UUID, paymentMethod model.PaymentMethod) (uuid.UUID, error) {
+func (s *service) PayOrder(ctx context.Context, orderID uuid.UUID, paymentMethod model.PaymentMethod) (uuid.UUID, error) {
 	if paymentMethod == model.PaymentMethodUnknown {
 		return uuid.Nil, fmt.Errorf("pay order: %w", errs.ErrInvalidPaymentMethod)
 	}
 
-	transactionUUID := uuid.New()
+	transactionID := uuid.New()
 
-	slog.Debug("payment succeeded", "transactionUUID", transactionUUID)
+	slog.Debug("payment succeeded", "transactionID", transactionID)
 
-	return transactionUUID, nil
+	return transactionID, nil
 }

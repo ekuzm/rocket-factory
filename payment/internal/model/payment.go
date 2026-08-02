@@ -5,7 +5,7 @@ type PaymentMethod int
 const (
 	PaymentMethodUnknown PaymentMethod = iota
 	PaymentMethodCard
-	PaymentMethodSPB
+	PaymentMethodSBP
 	PaymentMethodCreditCard
 	PaymentMethodInvestorMoney
 )
