@@ -7,11 +7,9 @@ package mock
 import (
 	"context"
 
+	"github.com/ekuzm/rocket-factory/order/internal/model"
 	"github.com/google/uuid"
 	mock "github.com/stretchr/testify/mock"
-
-	"github.com/ekuzm/rocket-factory/order/internal/model"
-	"github.com/ekuzm/rocket-factory/order/internal/service/dto"
 )
 
 // NewOrderService creates a new instance of OrderService. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
@@ -19,8 +17,7 @@ import (
 func NewOrderService(t interface {
 	mock.TestingT
 	Cleanup(func())
-},
-) *OrderService {
+}) *OrderService {
 	mock := &OrderService{}
 	mock.Mock.Test(t)
 
@@ -43,20 +40,29 @@ func (_m *OrderService) EXPECT() *OrderService_Expecter {
 }
 
 // CancelOrder provides a mock function for the type OrderService
-func (_mock *OrderService) CancelOrder(ctx context.Context, uuid1 uuid.UUID) error {
-	ret := _mock.Called(ctx, uuid1)
+func (_mock *OrderService) CancelOrder(ctx context.Context, id uuid.UUID) (model.Order, error) {
+	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CancelOrder")
 	}
 
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) error); ok {
-		r0 = returnFunc(ctx, uuid1)
-	} else {
-		r0 = ret.Error(0)
+	var r0 model.Order
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) (model.Order, error)); ok {
+		return returnFunc(ctx, id)
 	}
-	return r0
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) model.Order); ok {
+		r0 = returnFunc(ctx, id)
+	} else {
+		r0 = ret.Get(0).(model.Order)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID) error); ok {
+		r1 = returnFunc(ctx, id)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
 }
 
 // OrderService_CancelOrder_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CancelOrder'
@@ -66,12 +72,12 @@ type OrderService_CancelOrder_Call struct {
 
 // CancelOrder is a helper method to define mock.On call
 //   - ctx context.Context
-//   - uuid1 uuid.UUID
-func (_e *OrderService_Expecter) CancelOrder(ctx, uuid1 interface{}) *OrderService_CancelOrder_Call {
-	return &OrderService_CancelOrder_Call{Call: _e.mock.On("CancelOrder", ctx, uuid1)}
+//   - id uuid.UUID
+func (_e *OrderService_Expecter) CancelOrder(ctx interface{}, id interface{}) *OrderService_CancelOrder_Call {
+	return &OrderService_CancelOrder_Call{Call: _e.mock.On("CancelOrder", ctx, id)}
 }
 
-func (_c *OrderService_CancelOrder_Call) Run(run func(ctx context.Context, uuid1 uuid.UUID)) *OrderService_CancelOrder_Call {
+func (_c *OrderService_CancelOrder_Call) Run(run func(ctx context.Context, id uuid.UUID)) *OrderService_CancelOrder_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -89,36 +95,36 @@ func (_c *OrderService_CancelOrder_Call) Run(run func(ctx context.Context, uuid1
 	return _c
 }
 
-func (_c *OrderService_CancelOrder_Call) Return(err error) *OrderService_CancelOrder_Call {
-	_c.Call.Return(err)
+func (_c *OrderService_CancelOrder_Call) Return(order model.Order, err error) *OrderService_CancelOrder_Call {
+	_c.Call.Return(order, err)
 	return _c
 }
 
-func (_c *OrderService_CancelOrder_Call) RunAndReturn(run func(ctx context.Context, uuid1 uuid.UUID) error) *OrderService_CancelOrder_Call {
+func (_c *OrderService_CancelOrder_Call) RunAndReturn(run func(ctx context.Context, id uuid.UUID) (model.Order, error)) *OrderService_CancelOrder_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // CreateOrder provides a mock function for the type OrderService
-func (_mock *OrderService) CreateOrder(ctx context.Context, userUUID uuid.UUID, partUUIDs uuid.UUIDs) (dto.Summary, error) {
-	ret := _mock.Called(ctx, userUUID, partUUIDs)
+func (_mock *OrderService) CreateOrder(ctx context.Context, userID uuid.UUID, partIDs uuid.UUIDs) (model.Order, error) {
+	ret := _mock.Called(ctx, userID, partIDs)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CreateOrder")
 	}
 
-	var r0 dto.Summary
+	var r0 model.Order
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, uuid.UUIDs) (dto.Summary, error)); ok {
-		return returnFunc(ctx, userUUID, partUUIDs)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, uuid.UUIDs) (model.Order, error)); ok {
+		return returnFunc(ctx, userID, partIDs)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, uuid.UUIDs) dto.Summary); ok {
-		r0 = returnFunc(ctx, userUUID, partUUIDs)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, uuid.UUIDs) model.Order); ok {
+		r0 = returnFunc(ctx, userID, partIDs)
 	} else {
-		r0 = ret.Get(0).(dto.Summary)
+		r0 = ret.Get(0).(model.Order)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID, uuid.UUIDs) error); ok {
-		r1 = returnFunc(ctx, userUUID, partUUIDs)
+		r1 = returnFunc(ctx, userID, partIDs)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -132,13 +138,13 @@ type OrderService_CreateOrder_Call struct {
 
 // CreateOrder is a helper method to define mock.On call
 //   - ctx context.Context
-//   - userUUID uuid.UUID
-//   - partUUIDs uuid.UUIDs
-func (_e *OrderService_Expecter) CreateOrder(ctx, userUUID, partUUIDs interface{}) *OrderService_CreateOrder_Call {
-	return &OrderService_CreateOrder_Call{Call: _e.mock.On("CreateOrder", ctx, userUUID, partUUIDs)}
+//   - userID uuid.UUID
+//   - partIDs uuid.UUIDs
+func (_e *OrderService_Expecter) CreateOrder(ctx interface{}, userID interface{}, partIDs interface{}) *OrderService_CreateOrder_Call {
+	return &OrderService_CreateOrder_Call{Call: _e.mock.On("CreateOrder", ctx, userID, partIDs)}
 }
 
-func (_c *OrderService_CreateOrder_Call) Run(run func(ctx context.Context, userUUID uuid.UUID, partUUIDs uuid.UUIDs)) *OrderService_CreateOrder_Call {
+func (_c *OrderService_CreateOrder_Call) Run(run func(ctx context.Context, userID uuid.UUID, partIDs uuid.UUIDs)) *OrderService_CreateOrder_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -161,19 +167,19 @@ func (_c *OrderService_CreateOrder_Call) Run(run func(ctx context.Context, userU
 	return _c
 }
 
-func (_c *OrderService_CreateOrder_Call) Return(summary dto.Summary, err error) *OrderService_CreateOrder_Call {
-	_c.Call.Return(summary, err)
+func (_c *OrderService_CreateOrder_Call) Return(order model.Order, err error) *OrderService_CreateOrder_Call {
+	_c.Call.Return(order, err)
 	return _c
 }
 
-func (_c *OrderService_CreateOrder_Call) RunAndReturn(run func(ctx context.Context, userUUID uuid.UUID, partUUIDs uuid.UUIDs) (dto.Summary, error)) *OrderService_CreateOrder_Call {
+func (_c *OrderService_CreateOrder_Call) RunAndReturn(run func(ctx context.Context, userID uuid.UUID, partIDs uuid.UUIDs) (model.Order, error)) *OrderService_CreateOrder_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // GetOrder provides a mock function for the type OrderService
-func (_mock *OrderService) GetOrder(ctx context.Context, uuid1 uuid.UUID) (model.Order, error) {
-	ret := _mock.Called(ctx, uuid1)
+func (_mock *OrderService) GetOrder(ctx context.Context, id uuid.UUID) (model.Order, error) {
+	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetOrder")
@@ -182,15 +188,15 @@ func (_mock *OrderService) GetOrder(ctx context.Context, uuid1 uuid.UUID) (model
 	var r0 model.Order
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) (model.Order, error)); ok {
-		return returnFunc(ctx, uuid1)
+		return returnFunc(ctx, id)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) model.Order); ok {
-		r0 = returnFunc(ctx, uuid1)
+		r0 = returnFunc(ctx, id)
 	} else {
 		r0 = ret.Get(0).(model.Order)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID) error); ok {
-		r1 = returnFunc(ctx, uuid1)
+		r1 = returnFunc(ctx, id)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -204,12 +210,12 @@ type OrderService_GetOrder_Call struct {
 
 // GetOrder is a helper method to define mock.On call
 //   - ctx context.Context
-//   - uuid1 uuid.UUID
-func (_e *OrderService_Expecter) GetOrder(ctx, uuid1 interface{}) *OrderService_GetOrder_Call {
-	return &OrderService_GetOrder_Call{Call: _e.mock.On("GetOrder", ctx, uuid1)}
+//   - id uuid.UUID
+func (_e *OrderService_Expecter) GetOrder(ctx interface{}, id interface{}) *OrderService_GetOrder_Call {
+	return &OrderService_GetOrder_Call{Call: _e.mock.On("GetOrder", ctx, id)}
 }
 
-func (_c *OrderService_GetOrder_Call) Run(run func(ctx context.Context, uuid1 uuid.UUID)) *OrderService_GetOrder_Call {
+func (_c *OrderService_GetOrder_Call) Run(run func(ctx context.Context, id uuid.UUID)) *OrderService_GetOrder_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -232,33 +238,31 @@ func (_c *OrderService_GetOrder_Call) Return(order model.Order, err error) *Orde
 	return _c
 }
 
-func (_c *OrderService_GetOrder_Call) RunAndReturn(run func(ctx context.Context, uuid1 uuid.UUID) (model.Order, error)) *OrderService_GetOrder_Call {
+func (_c *OrderService_GetOrder_Call) RunAndReturn(run func(ctx context.Context, id uuid.UUID) (model.Order, error)) *OrderService_GetOrder_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // PayOrder provides a mock function for the type OrderService
-func (_mock *OrderService) PayOrder(ctx context.Context, uuid1 uuid.UUID, paymentMethod model.PaymentMethod) (uuid.UUID, error) {
-	ret := _mock.Called(ctx, uuid1, paymentMethod)
+func (_mock *OrderService) PayOrder(ctx context.Context, id uuid.UUID, paymentMethod model.PaymentMethod) (model.Order, error) {
+	ret := _mock.Called(ctx, id, paymentMethod)
 
 	if len(ret) == 0 {
 		panic("no return value specified for PayOrder")
 	}
 
-	var r0 uuid.UUID
+	var r0 model.Order
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, model.PaymentMethod) (uuid.UUID, error)); ok {
-		return returnFunc(ctx, uuid1, paymentMethod)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, model.PaymentMethod) (model.Order, error)); ok {
+		return returnFunc(ctx, id, paymentMethod)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, model.PaymentMethod) uuid.UUID); ok {
-		r0 = returnFunc(ctx, uuid1, paymentMethod)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, model.PaymentMethod) model.Order); ok {
+		r0 = returnFunc(ctx, id, paymentMethod)
 	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(uuid.UUID)
-		}
+		r0 = ret.Get(0).(model.Order)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID, model.PaymentMethod) error); ok {
-		r1 = returnFunc(ctx, uuid1, paymentMethod)
+		r1 = returnFunc(ctx, id, paymentMethod)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -272,13 +276,13 @@ type OrderService_PayOrder_Call struct {
 
 // PayOrder is a helper method to define mock.On call
 //   - ctx context.Context
-//   - uuid1 uuid.UUID
+//   - id uuid.UUID
 //   - paymentMethod model.PaymentMethod
-func (_e *OrderService_Expecter) PayOrder(ctx, uuid1, paymentMethod interface{}) *OrderService_PayOrder_Call {
-	return &OrderService_PayOrder_Call{Call: _e.mock.On("PayOrder", ctx, uuid1, paymentMethod)}
+func (_e *OrderService_Expecter) PayOrder(ctx interface{}, id interface{}, paymentMethod interface{}) *OrderService_PayOrder_Call {
+	return &OrderService_PayOrder_Call{Call: _e.mock.On("PayOrder", ctx, id, paymentMethod)}
 }
 
-func (_c *OrderService_PayOrder_Call) Run(run func(ctx context.Context, uuid1 uuid.UUID, paymentMethod model.PaymentMethod)) *OrderService_PayOrder_Call {
+func (_c *OrderService_PayOrder_Call) Run(run func(ctx context.Context, id uuid.UUID, paymentMethod model.PaymentMethod)) *OrderService_PayOrder_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -301,12 +305,12 @@ func (_c *OrderService_PayOrder_Call) Run(run func(ctx context.Context, uuid1 uu
 	return _c
 }
 
-func (_c *OrderService_PayOrder_Call) Return(uUID uuid.UUID, err error) *OrderService_PayOrder_Call {
-	_c.Call.Return(uUID, err)
+func (_c *OrderService_PayOrder_Call) Return(order model.Order, err error) *OrderService_PayOrder_Call {
+	_c.Call.Return(order, err)
 	return _c
 }
 
-func (_c *OrderService_PayOrder_Call) RunAndReturn(run func(ctx context.Context, uuid1 uuid.UUID, paymentMethod model.PaymentMethod) (uuid.UUID, error)) *OrderService_PayOrder_Call {
+func (_c *OrderService_PayOrder_Call) RunAndReturn(run func(ctx context.Context, id uuid.UUID, paymentMethod model.PaymentMethod) (model.Order, error)) *OrderService_PayOrder_Call {
 	_c.Call.Return(run)
 	return _c
 }

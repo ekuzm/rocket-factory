@@ -11,4 +11,5 @@ var (
 	ErrOrderAlreadyCanceled   = errs.New("order already canceled", http.StatusConflict)
 	ErrOrderAlreadyPaid       = errs.New("order already paid", http.StatusConflict)
 	ErrInvalidTransactionUUID = errs.New("invalid transaction uuid", http.StatusBadRequest)
+	ErrInvalidPartUUIDs       = errs.New("invalid part uuids", http.StatusBadRequest)
 )
