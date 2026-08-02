@@ -1,52 +1,72 @@
 package entity
 
 import (
-	"database/sql"
-	"time"
-
 	"github.com/google/uuid"
 )
 
 type OrderRow struct {
-	UUID            uuid.UUID      `db:"uuid"`
-	UserUUID        uuid.UUID      `db:"user_uuid"`
-	PartUUIDs       uuid.UUIDs     `db:"part_uuids"`
-	TotalPrice      float64        `db:"total_price"`
-	TransactionUUID sql.NullString `db:"transaction_uuid"`
-	PaymentMethod   sql.NullString `db:"payment_method"`
-	Status          Status         `db:"status"`
-	CreatedAt       time.Time      `db:"created_at"`
-	UpdatedAt       sql.NullTime   `db:"updated_at"`
+	ID            uuid.UUID     `db:"id"`
+	UserID        uuid.UUID     `db:"user_id"`
+	TotalPrice    float64       `db:"total_price"`
+	TransactionID uuid.NullUUID `db:"transaction_id"`
+	PaymentMethod PaymentMethod `db:"payment_method"`
+	Status        Status        `db:"status"`
 }
 
-func (or *OrderRow) Values() []any {
-	return []any{or.UUID, or.UserUUID, or.PartUUIDs, or.TotalPrice, or.TransactionUUID, or.Status, or.PaymentMethod, or.CreatedAt, or.UpdatedAt}
+type OrderPartsRow struct {
+	ID      uuid.UUID `db:"id"`
+	OrderID uuid.UUID `db:"order_id"`
+}
+
+type OrderWithOrderPartsRow struct {
+	ID            uuid.UUID     `db:"id"`
+	UserID        uuid.UUID     `db:"user_id"`
+	TotalPrice    float64       `db:"total_price"`
+	TransactionID uuid.NullUUID `db:"transaction_id"`
+	Status        Status        `db:"status"`
+	PaymentMethod PaymentMethod `db:"payment_method"`
+
+	PartID uuid.UUID `db:"part_id"`
+}
+
+func (or OrderRow) Values() []any {
+	return []any{or.ID, or.UserID, or.TotalPrice, or.TransactionID, or.Status, or.PaymentMethod}
 }
 
 const OrdersTable = "orders"
 
 const (
-	OrdersTableColumnUUID            = "uuid"
-	OrdersTableColumnUserUUID        = "user_uuid"
-	OrdersTableColumnPartUUIDs       = "part_uuids"
-	OrdersTableColumnTotalPrice      = "total_price"
-	OrdersTableColumnTransactionUUID = "transaction_uuid"
-	OrdersTableColumnStatus          = "status"
-	OrdersTableColumnPaymentMethod   = "payment_method"
-	OrdersTableColumnCreatedAt       = "created_at"
-	OrdersTableColumnUpdatedAt       = "updated_at"
+	OrdersTableColumnID            = "id"
+	OrdersTableColumnUserID        = "user_id"
+	OrdersTableColumnTotalPrice    = "total_price"
+	OrdersTableColumnTransactionID = "transaction_id"
+	OrdersTableColumnStatus        = "status"
+	OrdersTableColumnPaymentMethod = "payment_method"
 )
 
 var OrdersTableColumns = []string{
-	OrdersTableColumnUUID,
-	OrdersTableColumnUserUUID,
-	OrdersTableColumnPartUUIDs,
+	OrdersTableColumnID,
+	OrdersTableColumnUserID,
 	OrdersTableColumnTotalPrice,
-	OrdersTableColumnTransactionUUID,
+	OrdersTableColumnTransactionID,
 	OrdersTableColumnStatus,
 	OrdersTableColumnPaymentMethod,
-	OrdersTableColumnCreatedAt,
-	OrdersTableColumnUpdatedAt,
+}
+
+func (opr OrderPartsRow) Values() []any {
+	return []any{opr.ID, opr.OrderID}
+}
+
+const OrderPartsTable = "order_parts"
+
+const (
+	OrderPartsTableColumnID      = "id"
+	OrderPartsTableColumnOrderID = "order_id"
+)
+
+var OrderPartsTableColumns = []string{
+	OrderPartsTableColumnID,
+	OrderPartsTableColumnOrderID,
 }
 
 type Status string
@@ -62,7 +82,7 @@ type PaymentMethod string
 const (
 	PaymentMethodUnknown       PaymentMethod = "unknown"
 	PaymentMethodCard          PaymentMethod = "card"
-	PaymentMethodSPB           PaymentMethod = "spb"
+	PaymentMethodSBP           PaymentMethod = "sbp"
 	PaymentMethodCreditCard    PaymentMethod = "credit_card"
 	PaymentMethodInvestorMoney PaymentMethod = "investor_money"
 )

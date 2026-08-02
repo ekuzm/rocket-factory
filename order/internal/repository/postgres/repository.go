@@ -2,12 +2,13 @@ package postgres
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	errs "github.com/ekuzm/rocket-factory/order/internal/error"
@@ -25,66 +26,136 @@ func New(pool *pgxpool.Pool) *repository {
 	}
 }
 
-func (r *repository) Save(ctx context.Context, order model.Order) error {
-	row := entity.OrderToEntity(order)
+var (
+	sqlDefault = sq.Expr("DEFAULT")
+	psql       = sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
+)
 
-	insertBuilder := sq.Insert(entity.OrdersTable).
-		PlaceholderFormat(sq.Dollar).
-		Columns(entity.OrdersTableColumns...).
-		Values(row.Values()...)
-
-	if _, err := r.pool.Exec(ctx, insertBuilder); err != nil {
-		return fmt.Errorf("execute insert query into orders table: %w", err)
+func (r *repository) Save(ctx context.Context, userID uuid.UUID, partIDs uuid.UUIDs, totalPrice float64) (model.Order, error) {
+	orderRow, err := r.insertOrder(ctx, userID, totalPrice)
+	if err != nil {
+		return model.Order{}, fmt.Errorf("insert order: %w", err)
 	}
 
-	return nil
+	partsRow, err := r.insertOrderParts(ctx, orderRow.ID, partIDs)
+	if err != nil {
+		return model.Order{}, fmt.Errorf("insert order parts: %w", err)
+	}
+
+	return entity.OrderToModel(orderRow, partsRow), nil
 }
 
-func (r *repository) GetByUUID(ctx context.Context, uuid uuid.UUID) (model.Order, error) {
-	selectBuilder := sq.Select(entity.OrdersTableColumns...).
-		PlaceholderFormat(sq.Dollar).
-		From(entity.OrdersTable).
-		Where(sq.Eq{entity.OrdersTableColumnUUID: uuid})
+func (r *repository) insertOrder(ctx context.Context, userID uuid.UUID, totalPrice float64) (entity.OrderRow, error) {
+	orders := psql.Insert(entity.OrdersTable).
+		Columns(entity.OrdersTableColumns...).
+		Values(sqlDefault, userID, totalPrice, sqlDefault, sqlDefault, sqlDefault).
+		Suffix("RETURNING " + strings.Join(entity.OrdersTableColumns, ", "))
 
 	var row entity.OrderRow
-
-	if err := r.pool.Get(ctx, &row, selectBuilder); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return model.Order{}, fmt.Errorf("order: %w", errs.ErrOrderNotFound)
-		}
-
-		return model.Order{}, fmt.Errorf("execute select query from orders table: %w", err)
-	}
-
-	order, err := entity.OrderToModel(row)
+	err := r.pool.Get(ctx, &row, orders)
 	if err != nil {
-		return model.Order{}, fmt.Errorf("entity to model: %w", err)
+		return entity.OrderRow{}, fmt.Errorf("execute insert query into orders table: %w", err)
 	}
 
-	return order, nil
+	return row, nil
 }
 
-func (r *repository) Update(ctx context.Context, uuid uuid.UUID, info model.OrderInfo) error {
-	row := entity.OrderInfoToEntity(info)
+func (r *repository) insertOrderParts(ctx context.Context, orderID uuid.UUID, partIDs uuid.UUIDs) ([]entity.OrderPartsRow, error) {
+	if len(partIDs) == 0 {
+		return []entity.OrderPartsRow{}, nil
+	}
 
-	updateBuilder := sq.Update(entity.OrdersTable).
-		PlaceholderFormat(sq.Dollar).
-		Set(entity.OrdersTableColumnUserUUID, row.UserUUID).
-		Set(entity.OrdersTableColumnTotalPrice, row.TotalPrice).
-		Set(entity.OrdersTableColumnTransactionUUID, row.TransactionUUID).
-		Set(entity.OrdersTableColumnPaymentMethod, row.PaymentMethod).
-		Set(entity.OrdersTableColumnStatus, row.Status).
-		Set(entity.OrdersTableColumnUpdatedAt, sq.Expr("NOW()")).
-		Where(sq.Eq{entity.OrdersTableColumnUUID: uuid})
+	orderParts := psql.Insert(entity.OrderPartsTable).
+		Columns(entity.OrderPartsTableColumns...).
+		Suffix("RETURNING " + strings.Join(entity.OrderPartsTableColumns, ", "))
 
-	res, err := r.pool.Exec(ctx, updateBuilder)
+	for _, partID := range partIDs {
+		orderParts = orderParts.Values(partID, orderID)
+	}
+
+	var rows []entity.OrderPartsRow
+	err := r.pool.Select(ctx, &rows, orderParts)
 	if err != nil {
-		return fmt.Errorf("execute update orders table: %w", err)
+		return nil, fmt.Errorf("execute insert query into order parts table: %w", err)
 	}
 
-	if res.RowsAffected() == 0 {
-		return fmt.Errorf("order: %w", errs.ErrOrderNotFound)
+	return rows, nil
+}
+
+func (r *repository) GetByID(ctx context.Context, id uuid.UUID) (model.Order, error) {
+	const query = `
+		SELECT
+			o.id,
+			o.user_id,
+			o.total_price,
+			o.transaction_id,
+			o.status,
+			o.payment_method,
+			op.part_id
+		FROM orders AS o
+		JOIN orders_parts AS op
+			ON op.order_id = o.id
+		WHERE o.id = $1
+	`
+
+	var rows []entity.OrderWithOrderPartsRow
+	if err := r.pool.SelectSQL(ctx, &rows, query, id); err != nil {
+		return model.Order{}, fmt.Errorf("execute select order with parts query: %w", err)
 	}
 
-	return nil
+	if len(rows) == 0 {
+		return model.Order{}, errs.ErrOrderNotFound
+	}
+
+	return entity.OrderWithOrderPartsToModel(rows), nil
+}
+
+func (r *repository) GetByIDWithLock(ctx context.Context, id uuid.UUID) (model.Order, error) {
+	const query = `
+		SELECT
+			o.id,
+			o.user_id,
+			o.total_price,
+			o.transaction_id,
+			o.status,
+			o.payment_method,
+			op.part_id
+		FROM orders AS o
+		JOIN orders_parts AS op
+			ON op.order_id = o.id
+		WHERE o.id = $1
+        FOR UPDATE OF o
+	`
+
+	var rows []entity.OrderWithOrderPartsRow
+	if err := r.pool.SelectSQL(ctx, &rows, query, id); err != nil {
+		return model.Order{}, fmt.Errorf("execute select order with parts query: %w", err)
+	}
+
+	if len(rows) == 0 {
+		return model.Order{}, errs.ErrOrderNotFound
+	}
+
+	return entity.OrderWithOrderPartsToModel(rows), nil
+}
+
+func (r *repository) Update(ctx context.Context, order model.Order) (model.Order, error) {
+	orders := psql.Update(entity.OrdersTable).
+		Set(entity.OrdersTableColumnTransactionID, order.TransactionID).
+		Set(entity.OrdersTableColumnPaymentMethod, entity.PaymentMethodToSchema(order.PaymentMethod)).
+		Set(entity.OrdersTableColumnStatus, entity.StatusToSchema(order.Status)).
+		Where(sq.Eq{entity.OrdersTableColumnID: order.ID}).
+		Suffix("RETURNING " + strings.Join(entity.OrdersTableColumns, ", "))
+
+	var row entity.OrderRow
+	err := r.pool.Get(ctx, &row, orders)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return model.Order{}, errs.ErrOrderNotFound
+		}
+
+		return model.Order{}, fmt.Errorf("execute update query on orders table: %w", err)
+	}
+
+	return entity.OrderToModelWithPartIDs(row, order.PartIDs), nil
 }
