@@ -3,7 +3,6 @@ package payment
 import (
 	"context"
 	"fmt"
-	"log/slog"
 
 	"github.com/google/uuid"
 

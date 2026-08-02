@@ -3,7 +3,6 @@ package inventory
 import (
 	"context"
 	"fmt"
-	"log/slog"
 
 	"github.com/ekuzm/rocket-factory/order/internal/model/supplier"
 	inventoryV1 "github.com/ekuzm/rocket-factory/shared/pkg/proto/inventory/v1"

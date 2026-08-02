@@ -8,7 +8,7 @@ import (
 var paymentMethodToGRPC = map[model.PaymentMethod]paymentV1.PaymentMethod{
 	model.PaymentMethodUnknown:       paymentV1.PaymentMethod_PAYMENT_METHOD_UNSPECIFIED,
 	model.PaymentMethodCard:          paymentV1.PaymentMethod_PAYMENT_METHOD_CARD,
-	model.PaymentMethodSPB:           paymentV1.PaymentMethod_PAYMENT_METHOD_SPB,
+	model.PaymentMethodSBP:           paymentV1.PaymentMethod_PAYMENT_METHOD_SBP,
 	model.PaymentMethodCreditCard:    paymentV1.PaymentMethod_PAYMENT_METHOD_CREDIT_CARD,
 	model.PaymentMethodInvestorMoney: paymentV1.PaymentMethod_PAYMENT_METHOD_INVESTOR_MONEY,
 }
