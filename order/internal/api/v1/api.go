@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 
 	"github.com/google/uuid"
@@ -74,7 +75,9 @@ func (a *api) Ping(ctx context.Context) error {
 
 func (a *api) NewError(ctx context.Context, err error) *orderV1.GenericErrorStatusCode {
 	var apiError *errs.APIError
+
 	if errors.As(err, &apiError) {
+		slog.Warn("Request failed", slog.Any("error", err))
 		return &orderV1.GenericErrorStatusCode{
 			StatusCode: apiError.Code,
 			Response: orderV1.GenericError{
@@ -84,6 +87,7 @@ func (a *api) NewError(ctx context.Context, err error) *orderV1.GenericErrorStat
 		}
 	}
 
+	slog.Error("Request failed with unexpected error", slog.Any("error", err))
 	return &orderV1.GenericErrorStatusCode{
 		StatusCode: http.StatusInternalServerError,
 		Response: orderV1.GenericError{

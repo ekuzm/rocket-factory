@@ -93,7 +93,7 @@ func (r *repository) GetByID(ctx context.Context, id uuid.UUID) (model.Order, er
 			o.payment_method,
 			op.part_id
 		FROM orders AS o
-		JOIN orders_parts AS op
+		JOIN order_parts AS op
 			ON op.order_id = o.id
 		WHERE o.id = $1
 	`
@@ -121,7 +121,7 @@ func (r *repository) GetByIDWithLock(ctx context.Context, id uuid.UUID) (model.O
 			o.payment_method,
 			op.part_id
 		FROM orders AS o
-		JOIN orders_parts AS op
+		JOIN order_parts AS op
 			ON op.order_id = o.id
 		WHERE o.id = $1
         FOR UPDATE OF o
