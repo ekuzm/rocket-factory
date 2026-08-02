@@ -239,7 +239,7 @@ tasks:
     status:
       - test -x "{{.GOOSE}}"
 
-  core:up:
+  up:core:
     desc: "Container with core up"
     cmds:
       - echo "Core container up..."
@@ -291,19 +291,19 @@ tasks:
     desc: "All containers up"
     cmds:
       - echo "All containers up..."
-      - task: core-up
-      - task: order-service-up
-      - task: inventory-service-up
-      - task: payment-service-up
+      - task: up:core
+      - task: up:order-service
+      - task: up:inventory-service
+      - task: up:payment-service
 
   down:containers:
     desc: "All containers down"
     cmds:
       - echo "All containers down..."
-      - task: core-down
-      - task: order-service-down
-      - task: inventory-service-down
-      - task: payment-service-down
+      - task: down:core
+      - task: down:order-service
+      - task: down:inventory-service
+      - task: down:payment-service
 
   clear:volumes:
     desc: "Clear mongodb and postgres volumes"

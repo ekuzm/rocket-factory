@@ -1,8 +1,9 @@
 package error
 
 import (
-	errs "github.com/ekuzm/rocket-factory/platform/pkg/error"
 	"google.golang.org/grpc/codes"
+
+	errs "github.com/ekuzm/rocket-factory/platform/pkg/error"
 )
 
 var (

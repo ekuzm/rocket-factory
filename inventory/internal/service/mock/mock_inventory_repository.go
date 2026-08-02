@@ -7,9 +7,10 @@ package mock
 import (
 	"context"
 
-	"github.com/ekuzm/rocket-factory/inventory/internal/model"
 	"github.com/google/uuid"
 	mock "github.com/stretchr/testify/mock"
+
+	"github.com/ekuzm/rocket-factory/inventory/internal/model"
 )
 
 // NewInventoryRepository creates a new instance of InventoryRepository. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
@@ -17,7 +18,8 @@ import (
 func NewInventoryRepository(t interface {
 	mock.TestingT
 	Cleanup(func())
-}) *InventoryRepository {
+},
+) *InventoryRepository {
 	mock := &InventoryRepository{}
 	mock.Mock.Test(t)
 
@@ -75,7 +77,7 @@ type InventoryRepository_GetAllByFilter_Call struct {
 // GetAllByFilter is a helper method to define mock.On call
 //   - ctx context.Context
 //   - filter model.Filter
-func (_e *InventoryRepository_Expecter) GetAllByFilter(ctx interface{}, filter interface{}) *InventoryRepository_GetAllByFilter_Call {
+func (_e *InventoryRepository_Expecter) GetAllByFilter(ctx, filter interface{}) *InventoryRepository_GetAllByFilter_Call {
 	return &InventoryRepository_GetAllByFilter_Call{Call: _e.mock.On("GetAllByFilter", ctx, filter)}
 }
 
@@ -141,7 +143,7 @@ type InventoryRepository_GetByID_Call struct {
 // GetByID is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id uuid.UUID
-func (_e *InventoryRepository_Expecter) GetByID(ctx interface{}, id interface{}) *InventoryRepository_GetByID_Call {
+func (_e *InventoryRepository_Expecter) GetByID(ctx, id interface{}) *InventoryRepository_GetByID_Call {
 	return &InventoryRepository_GetByID_Call{Call: _e.mock.On("GetByID", ctx, id)}
 }
 

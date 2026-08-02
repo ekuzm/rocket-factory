@@ -27,7 +27,7 @@ type PaymentMethod int32
 const (
 	PaymentMethod_PAYMENT_METHOD_UNSPECIFIED    PaymentMethod = 0
 	PaymentMethod_PAYMENT_METHOD_CARD           PaymentMethod = 1
-	PaymentMethod_PAYMENT_METHOD_SPB            PaymentMethod = 2
+	PaymentMethod_PAYMENT_METHOD_SBP            PaymentMethod = 2
 	PaymentMethod_PAYMENT_METHOD_CREDIT_CARD    PaymentMethod = 3
 	PaymentMethod_PAYMENT_METHOD_INVESTOR_MONEY PaymentMethod = 4
 )
@@ -37,14 +37,14 @@ var (
 	PaymentMethod_name = map[int32]string{
 		0: "PAYMENT_METHOD_UNSPECIFIED",
 		1: "PAYMENT_METHOD_CARD",
-		2: "PAYMENT_METHOD_SPB",
+		2: "PAYMENT_METHOD_SBP",
 		3: "PAYMENT_METHOD_CREDIT_CARD",
 		4: "PAYMENT_METHOD_INVESTOR_MONEY",
 	}
 	PaymentMethod_value = map[string]int32{
 		"PAYMENT_METHOD_UNSPECIFIED":    0,
 		"PAYMENT_METHOD_CARD":           1,
-		"PAYMENT_METHOD_SPB":            2,
+		"PAYMENT_METHOD_SBP":            2,
 		"PAYMENT_METHOD_CREDIT_CARD":    3,
 		"PAYMENT_METHOD_INVESTOR_MONEY": 4,
 	}
@@ -79,7 +79,7 @@ func (PaymentMethod) EnumDescriptor() ([]byte, []int) {
 
 type PayOrderRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Uuid          string                 `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	PaymentMethod PaymentMethod          `protobuf:"varint,3,opt,name=payment_method,json=paymentMethod,proto3,enum=payment.v1.PaymentMethod" json:"payment_method,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -115,9 +115,9 @@ func (*PayOrderRequest) Descriptor() ([]byte, []int) {
 	return file_payment_v1_payment_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *PayOrderRequest) GetUuid() string {
+func (x *PayOrderRequest) GetId() string {
 	if x != nil {
-		return x.Uuid
+		return x.Id
 	}
 	return ""
 }
@@ -130,10 +130,10 @@ func (x *PayOrderRequest) GetPaymentMethod() PaymentMethod {
 }
 
 type PayOrderResponse struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	TransactionUuid string                 `protobuf:"bytes,1,opt,name=transaction_uuid,json=transactionUuid,proto3" json:"transaction_uuid,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TransactionId string                 `protobuf:"bytes,1,opt,name=transaction_id,json=transactionId,proto3" json:"transaction_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PayOrderResponse) Reset() {
@@ -166,9 +166,9 @@ func (*PayOrderResponse) Descriptor() ([]byte, []int) {
 	return file_payment_v1_payment_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *PayOrderResponse) GetTransactionUuid() string {
+func (x *PayOrderResponse) GetTransactionId() string {
 	if x != nil {
-		return x.TransactionUuid
+		return x.TransactionId
 	}
 	return ""
 }
@@ -178,16 +178,16 @@ var File_payment_v1_payment_proto protoreflect.FileDescriptor
 const file_payment_v1_payment_proto_rawDesc = "" +
 	"\n" +
 	"\x18payment/v1/payment.proto\x12\n" +
-	"payment.v1\x1a\x17validate/validate.proto\"\x81\x01\n" +
-	"\x0fPayOrderRequest\x12\x1c\n" +
-	"\x04uuid\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\x04uuid\x12J\n" +
-	"\x0epayment_method\x18\x03 \x01(\x0e2\x19.payment.v1.PaymentMethodB\b\xfaB\x05\x82\x01\x02 \x00R\rpaymentMethodJ\x04\b\x02\x10\x03\"=\n" +
-	"\x10PayOrderResponse\x12)\n" +
-	"\x10transaction_uuid\x18\x01 \x01(\tR\x0ftransactionUuid*\xa3\x01\n" +
+	"payment.v1\x1a\x17validate/validate.proto\"i\n" +
+	"\x0fPayOrderRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12@\n" +
+	"\x0epayment_method\x18\x03 \x01(\x0e2\x19.payment.v1.PaymentMethodR\rpaymentMethodJ\x04\b\x02\x10\x03\"9\n" +
+	"\x10PayOrderResponse\x12%\n" +
+	"\x0etransaction_id\x18\x01 \x01(\tR\rtransactionId*\xa3\x01\n" +
 	"\rPaymentMethod\x12\x1e\n" +
 	"\x1aPAYMENT_METHOD_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13PAYMENT_METHOD_CARD\x10\x01\x12\x16\n" +
-	"\x12PAYMENT_METHOD_SPB\x10\x02\x12\x1e\n" +
+	"\x12PAYMENT_METHOD_SBP\x10\x02\x12\x1e\n" +
 	"\x1aPAYMENT_METHOD_CREDIT_CARD\x10\x03\x12!\n" +
 	"\x1dPAYMENT_METHOD_INVESTOR_MONEY\x10\x042W\n" +
 	"\x0ePaymentService\x12E\n" +

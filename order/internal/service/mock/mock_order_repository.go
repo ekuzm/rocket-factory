@@ -7,9 +7,10 @@ package mock
 import (
 	"context"
 
-	"github.com/ekuzm/rocket-factory/order/internal/model"
 	"github.com/google/uuid"
 	mock "github.com/stretchr/testify/mock"
+
+	"github.com/ekuzm/rocket-factory/order/internal/model"
 )
 
 // NewOrderRepository creates a new instance of OrderRepository. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
@@ -17,7 +18,8 @@ import (
 func NewOrderRepository(t interface {
 	mock.TestingT
 	Cleanup(func())
-}) *OrderRepository {
+},
+) *OrderRepository {
 	mock := &OrderRepository{}
 	mock.Mock.Test(t)
 
@@ -73,7 +75,7 @@ type OrderRepository_GetByID_Call struct {
 // GetByID is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id uuid.UUID
-func (_e *OrderRepository_Expecter) GetByID(ctx interface{}, id interface{}) *OrderRepository_GetByID_Call {
+func (_e *OrderRepository_Expecter) GetByID(ctx, id interface{}) *OrderRepository_GetByID_Call {
 	return &OrderRepository_GetByID_Call{Call: _e.mock.On("GetByID", ctx, id)}
 }
 
@@ -139,7 +141,7 @@ type OrderRepository_GetByIDWithLock_Call struct {
 // GetByIDWithLock is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id uuid.UUID
-func (_e *OrderRepository_Expecter) GetByIDWithLock(ctx interface{}, id interface{}) *OrderRepository_GetByIDWithLock_Call {
+func (_e *OrderRepository_Expecter) GetByIDWithLock(ctx, id interface{}) *OrderRepository_GetByIDWithLock_Call {
 	return &OrderRepository_GetByIDWithLock_Call{Call: _e.mock.On("GetByIDWithLock", ctx, id)}
 }
 
@@ -207,7 +209,7 @@ type OrderRepository_Save_Call struct {
 //   - userID uuid.UUID
 //   - partIDs uuid.UUIDs
 //   - totalPrice float64
-func (_e *OrderRepository_Expecter) Save(ctx interface{}, userID interface{}, partIDs interface{}, totalPrice interface{}) *OrderRepository_Save_Call {
+func (_e *OrderRepository_Expecter) Save(ctx, userID, partIDs, totalPrice interface{}) *OrderRepository_Save_Call {
 	return &OrderRepository_Save_Call{Call: _e.mock.On("Save", ctx, userID, partIDs, totalPrice)}
 }
 
@@ -283,7 +285,7 @@ type OrderRepository_Update_Call struct {
 // Update is a helper method to define mock.On call
 //   - ctx context.Context
 //   - order model.Order
-func (_e *OrderRepository_Expecter) Update(ctx interface{}, order interface{}) *OrderRepository_Update_Call {
+func (_e *OrderRepository_Expecter) Update(ctx, order interface{}) *OrderRepository_Update_Call {
 	return &OrderRepository_Update_Call{Call: _e.mock.On("Update", ctx, order)}
 }
 

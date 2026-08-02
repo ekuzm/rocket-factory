@@ -7,9 +7,10 @@ package mock
 import (
 	"context"
 
-	"github.com/ekuzm/rocket-factory/order/internal/model"
 	"github.com/google/uuid"
 	mock "github.com/stretchr/testify/mock"
+
+	"github.com/ekuzm/rocket-factory/order/internal/model"
 )
 
 // NewOrderService creates a new instance of OrderService. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
@@ -17,7 +18,8 @@ import (
 func NewOrderService(t interface {
 	mock.TestingT
 	Cleanup(func())
-}) *OrderService {
+},
+) *OrderService {
 	mock := &OrderService{}
 	mock.Mock.Test(t)
 
@@ -73,7 +75,7 @@ type OrderService_CancelOrder_Call struct {
 // CancelOrder is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id uuid.UUID
-func (_e *OrderService_Expecter) CancelOrder(ctx interface{}, id interface{}) *OrderService_CancelOrder_Call {
+func (_e *OrderService_Expecter) CancelOrder(ctx, id interface{}) *OrderService_CancelOrder_Call {
 	return &OrderService_CancelOrder_Call{Call: _e.mock.On("CancelOrder", ctx, id)}
 }
 
@@ -140,7 +142,7 @@ type OrderService_CreateOrder_Call struct {
 //   - ctx context.Context
 //   - userID uuid.UUID
 //   - partIDs uuid.UUIDs
-func (_e *OrderService_Expecter) CreateOrder(ctx interface{}, userID interface{}, partIDs interface{}) *OrderService_CreateOrder_Call {
+func (_e *OrderService_Expecter) CreateOrder(ctx, userID, partIDs interface{}) *OrderService_CreateOrder_Call {
 	return &OrderService_CreateOrder_Call{Call: _e.mock.On("CreateOrder", ctx, userID, partIDs)}
 }
 
@@ -211,7 +213,7 @@ type OrderService_GetOrder_Call struct {
 // GetOrder is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id uuid.UUID
-func (_e *OrderService_Expecter) GetOrder(ctx interface{}, id interface{}) *OrderService_GetOrder_Call {
+func (_e *OrderService_Expecter) GetOrder(ctx, id interface{}) *OrderService_GetOrder_Call {
 	return &OrderService_GetOrder_Call{Call: _e.mock.On("GetOrder", ctx, id)}
 }
 
@@ -278,7 +280,7 @@ type OrderService_PayOrder_Call struct {
 //   - ctx context.Context
 //   - id uuid.UUID
 //   - paymentMethod model.PaymentMethod
-func (_e *OrderService_Expecter) PayOrder(ctx interface{}, id interface{}, paymentMethod interface{}) *OrderService_PayOrder_Call {
+func (_e *OrderService_Expecter) PayOrder(ctx, id, paymentMethod interface{}) *OrderService_PayOrder_Call {
 	return &OrderService_PayOrder_Call{Call: _e.mock.On("PayOrder", ctx, id, paymentMethod)}
 }
 
