@@ -12,10 +12,10 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
-func encodeCancelOrderResponse(response *NoContent, w http.ResponseWriter, span trace.Span) error {
+func encodeCancelOrderResponse(response *Order, w http.ResponseWriter, span trace.Span) error {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.WriteHeader(204)
-	span.SetStatus(codes.Ok, http.StatusText(204))
+	w.WriteHeader(200)
+	span.SetStatus(codes.Ok, http.StatusText(200))
 
 	e := new(jx.Encoder)
 	response.Encode(e)
@@ -26,7 +26,7 @@ func encodeCancelOrderResponse(response *NoContent, w http.ResponseWriter, span 
 	return nil
 }
 
-func encodeCreateOrderResponse(response *CreateOrderResponse, w http.ResponseWriter, span trace.Span) error {
+func encodeCreateOrderResponse(response *Order, w http.ResponseWriter, span trace.Span) error {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(201)
 	span.SetStatus(codes.Ok, http.StatusText(201))
@@ -54,7 +54,7 @@ func encodeGetOrderResponse(response *Order, w http.ResponseWriter, span trace.S
 	return nil
 }
 
-func encodePayOrderResponse(response *PayOrderResponse, w http.ResponseWriter, span trace.Span) error {
+func encodePayOrderResponse(response *Order, w http.ResponseWriter, span trace.Span) error {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(200)
 	span.SetStatus(codes.Ok, http.StatusText(200))

@@ -120,7 +120,7 @@ func (s *Server) handleCancelOrderRequest(args [1]string, argsEscaped bool, w ht
 
 	var rawBody []byte
 
-	var response *NoContent
+	var response *Order
 	if m := s.cfg.Middleware; m != nil {
 		mreq := middleware.Request{
 			Context:          ctx,
@@ -141,7 +141,7 @@ func (s *Server) handleCancelOrderRequest(args [1]string, argsEscaped bool, w ht
 		type (
 			Request  = struct{}
 			Params   = CancelOrderParams
-			Response = *NoContent
+			Response = *Order
 		)
 		response, err = middleware.HookMiddleware[
 			Request,
@@ -277,7 +277,7 @@ func (s *Server) handleCreateOrderRequest(args [0]string, argsEscaped bool, w ht
 		}
 	}()
 
-	var response *CreateOrderResponse
+	var response *Order
 	if m := s.cfg.Middleware; m != nil {
 		mreq := middleware.Request{
 			Context:          ctx,
@@ -293,7 +293,7 @@ func (s *Server) handleCreateOrderRequest(args [0]string, argsEscaped bool, w ht
 		type (
 			Request  = *CreateOrderRequest
 			Params   = struct{}
-			Response = *CreateOrderResponse
+			Response = *Order
 		)
 		response, err = middleware.HookMiddleware[
 			Request,
@@ -591,7 +591,7 @@ func (s *Server) handlePayOrderRequest(args [1]string, argsEscaped bool, w http.
 		}
 	}()
 
-	var response *PayOrderResponse
+	var response *Order
 	if m := s.cfg.Middleware; m != nil {
 		mreq := middleware.Request{
 			Context:          ctx,
@@ -612,7 +612,7 @@ func (s *Server) handlePayOrderRequest(args [1]string, argsEscaped bool, w http.
 		type (
 			Request  = *PayOrderRequest
 			Params   = PayOrderParams
-			Response = *PayOrderResponse
+			Response = *Order
 		)
 		response, err = middleware.HookMiddleware[
 			Request,

@@ -13,10 +13,10 @@ import (
 	"github.com/ogen-go/ogen/validate"
 )
 
-func decodeCancelOrderResponse(resp *http.Response) (res *NoContent, _ error) {
+func decodeCancelOrderResponse(resp *http.Response) (res *Order, _ error) {
 	switch resp.StatusCode {
-	case 204:
-		// Code 204.
+	case 200:
+		// Code 200.
 		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
 		if err != nil {
 			return res, errors.Wrap(err, "parse media type")
@@ -29,7 +29,7 @@ func decodeCancelOrderResponse(resp *http.Response) (res *NoContent, _ error) {
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response NoContent
+			var response Order
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -45,6 +45,15 @@ func decodeCancelOrderResponse(resp *http.Response) (res *NoContent, _ error) {
 					Err:         err,
 				}
 				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
 			}
 			return &response, nil
 		default:
@@ -96,7 +105,7 @@ func decodeCancelOrderResponse(resp *http.Response) (res *NoContent, _ error) {
 	return res, errors.Wrap(defRes, "error")
 }
 
-func decodeCreateOrderResponse(resp *http.Response) (res *CreateOrderResponse, _ error) {
+func decodeCreateOrderResponse(resp *http.Response) (res *Order, _ error) {
 	switch resp.StatusCode {
 	case 201:
 		// Code 201.
@@ -112,7 +121,7 @@ func decodeCreateOrderResponse(resp *http.Response) (res *CreateOrderResponse, _
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response CreateOrderResponse
+			var response Order
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -280,7 +289,7 @@ func decodeGetOrderResponse(resp *http.Response) (res *Order, _ error) {
 	return res, errors.Wrap(defRes, "error")
 }
 
-func decodePayOrderResponse(resp *http.Response) (res *PayOrderResponse, _ error) {
+func decodePayOrderResponse(resp *http.Response) (res *Order, _ error) {
 	switch resp.StatusCode {
 	case 200:
 		// Code 200.
@@ -296,7 +305,7 @@ func decodePayOrderResponse(resp *http.Response) (res *PayOrderResponse, _ error
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response PayOrderResponse
+			var response Order
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -312,6 +321,15 @@ func decodePayOrderResponse(resp *http.Response) (res *PayOrderResponse, _ error
 					Err:         err,
 				}
 				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
 			}
 			return &response, nil
 		default:

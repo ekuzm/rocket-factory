@@ -1,14 +1,14 @@
 type: object
 required:
-  - user_uuid
-  - part_uuids
+  - user_id
+  - part_ids
 properties:
-  user_uuid:
+  user_id:
     type: string
     format: uuid
     description: User UUID
     example: "80205bfe-1052-4d6d-ab85-7c68c14b87b1"
-  part_uuids:
+  part_ids:
     type: array
     description: Part UUIDs
     items:

@@ -13,13 +13,13 @@ type Handler interface {
 	// Canceled order.
 	//
 	// POST /api/v1/orders/{order_uuid}/cancel
-	CancelOrder(ctx context.Context, params CancelOrderParams) (*NoContent, error)
+	CancelOrder(ctx context.Context, params CancelOrderParams) (*Order, error)
 	// CreateOrder implements CreateOrder operation.
 	//
 	// Create a new order based on the parts selected by the user.
 	//
 	// POST /api/v1/orders
-	CreateOrder(ctx context.Context, req *CreateOrderRequest) (*CreateOrderResponse, error)
+	CreateOrder(ctx context.Context, req *CreateOrderRequest) (*Order, error)
 	// GetOrder implements GetOrder operation.
 	//
 	// Returns information about the order.
@@ -31,7 +31,7 @@ type Handler interface {
 	// Performs payment for a previously created order.
 	//
 	// POST /api/v1/orders/{order_uuid}/pay
-	PayOrder(ctx context.Context, req *PayOrderRequest, params PayOrderParams) (*PayOrderResponse, error)
+	PayOrder(ctx context.Context, req *PayOrderRequest, params PayOrderParams) (*Order, error)
 	// Ping implements Ping operation.
 	//
 	// Health check.

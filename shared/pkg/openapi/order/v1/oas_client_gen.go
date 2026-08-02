@@ -32,13 +32,13 @@ type Invoker interface {
 	// Canceled order.
 	//
 	// POST /api/v1/orders/{order_uuid}/cancel
-	CancelOrder(ctx context.Context, params CancelOrderParams) (*NoContent, error)
+	CancelOrder(ctx context.Context, params CancelOrderParams) (*Order, error)
 	// CreateOrder invokes CreateOrder operation.
 	//
 	// Create a new order based on the parts selected by the user.
 	//
 	// POST /api/v1/orders
-	CreateOrder(ctx context.Context, request *CreateOrderRequest) (*CreateOrderResponse, error)
+	CreateOrder(ctx context.Context, request *CreateOrderRequest) (*Order, error)
 	// GetOrder invokes GetOrder operation.
 	//
 	// Returns information about the order.
@@ -50,7 +50,7 @@ type Invoker interface {
 	// Performs payment for a previously created order.
 	//
 	// POST /api/v1/orders/{order_uuid}/pay
-	PayOrder(ctx context.Context, request *PayOrderRequest, params PayOrderParams) (*PayOrderResponse, error)
+	PayOrder(ctx context.Context, request *PayOrderRequest, params PayOrderParams) (*Order, error)
 	// Ping invokes Ping operation.
 	//
 	// Health check.
@@ -111,12 +111,12 @@ func (c *Client) requestURL(ctx context.Context) *url.URL {
 // Canceled order.
 //
 // POST /api/v1/orders/{order_uuid}/cancel
-func (c *Client) CancelOrder(ctx context.Context, params CancelOrderParams) (*NoContent, error) {
+func (c *Client) CancelOrder(ctx context.Context, params CancelOrderParams) (*Order, error) {
 	res, err := c.sendCancelOrder(ctx, params)
 	return res, err
 }
 
-func (c *Client) sendCancelOrder(ctx context.Context, params CancelOrderParams) (res *NoContent, err error) {
+func (c *Client) sendCancelOrder(ctx context.Context, params CancelOrderParams) (res *Order, err error) {
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("CancelOrder"),
 		semconv.HTTPRequestMethodKey.String("POST"),
@@ -203,12 +203,12 @@ func (c *Client) sendCancelOrder(ctx context.Context, params CancelOrderParams) 
 // Create a new order based on the parts selected by the user.
 //
 // POST /api/v1/orders
-func (c *Client) CreateOrder(ctx context.Context, request *CreateOrderRequest) (*CreateOrderResponse, error) {
+func (c *Client) CreateOrder(ctx context.Context, request *CreateOrderRequest) (*Order, error) {
 	res, err := c.sendCreateOrder(ctx, request)
 	return res, err
 }
 
-func (c *Client) sendCreateOrder(ctx context.Context, request *CreateOrderRequest) (res *CreateOrderResponse, err error) {
+func (c *Client) sendCreateOrder(ctx context.Context, request *CreateOrderRequest) (res *Order, err error) {
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("CreateOrder"),
 		semconv.HTTPRequestMethodKey.String("POST"),
@@ -370,12 +370,12 @@ func (c *Client) sendGetOrder(ctx context.Context, params GetOrderParams) (res *
 // Performs payment for a previously created order.
 //
 // POST /api/v1/orders/{order_uuid}/pay
-func (c *Client) PayOrder(ctx context.Context, request *PayOrderRequest, params PayOrderParams) (*PayOrderResponse, error) {
+func (c *Client) PayOrder(ctx context.Context, request *PayOrderRequest, params PayOrderParams) (*Order, error) {
 	res, err := c.sendPayOrder(ctx, request, params)
 	return res, err
 }
 
-func (c *Client) sendPayOrder(ctx context.Context, request *PayOrderRequest, params PayOrderParams) (res *PayOrderResponse, err error) {
+func (c *Client) sendPayOrder(ctx context.Context, request *PayOrderRequest, params PayOrderParams) (res *Order, err error) {
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("PayOrder"),
 		semconv.HTTPRequestMethodKey.String("POST"),

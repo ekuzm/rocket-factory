@@ -1,25 +1,24 @@
 type: object
 required:
-  - uuid
-  - user_uuid
-  - part_uuids
+  - id
+  - user_id
+  - part_ids
   - total_price
   - status
-  - created_at
 properties:
-  uuid:
+  id:
     type: string
     format: uuid
-    description: Order UUID
+    description: Order ID
     example: "80205bfe-1052-4d6d-ab83-7c68c14b87b1"
-  user_uuid:
+  user_id:
     type: string
     format: uuid
-    description: User UUID
+    description: User ID
     example: "80205bfe-1052-4d6d-ab85-7c68c14b87b1"
-  part_uuids:
+  part_ids:
     type: array
-    description: Part UUIDs
+    description: Part IDs
     items:
       type: string
       format: uuid
@@ -32,10 +31,10 @@ properties:
     minimum: 0.0
     description: Total price for order
     example: 123.45
-  transaction_uuid:
+  transaction_id:
     type: string
     format: uuid
-    description: Transaction UUID
+    description: Transaction ID
     example: "80205bfe-1052-4d6d-ab83-7c68c14b87b1"
   payment_method:
     $ref: "../enums/payment_method.yaml"
@@ -43,13 +42,3 @@ properties:
     $ref: "../enums/order_status.yaml"
     default: PENDING_PAYMENT
     example: "PAID"
-  created_at:
-    type: string
-    format: date-time
-    description: Timestamp when order was create
-    example: 2026-02-15 04:44:52.790608611
-  updated_at:
-    type: string
-    format: date-time
-    description: Timestamp when order was update
-    example: 2026-02-15 04:44:52.790608611

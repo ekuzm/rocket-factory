@@ -4,7 +4,6 @@ package order_v1
 
 import (
 	"fmt"
-	"time"
 
 	"github.com/go-faster/errors"
 	"github.com/google/uuid"
@@ -17,57 +16,29 @@ func (s *GenericErrorStatusCode) Error() string {
 // Ref: #
 type CreateOrderRequest struct {
 	// User UUID.
-	UserUUID uuid.UUID `json:"user_uuid"`
+	UserID uuid.UUID `json:"user_id"`
 	// Part UUIDs.
-	PartUuids []uuid.UUID `json:"part_uuids"`
+	PartIds []uuid.UUID `json:"part_ids"`
 }
 
-// GetUserUUID returns the value of UserUUID.
-func (s *CreateOrderRequest) GetUserUUID() uuid.UUID {
-	return s.UserUUID
+// GetUserID returns the value of UserID.
+func (s *CreateOrderRequest) GetUserID() uuid.UUID {
+	return s.UserID
 }
 
-// GetPartUuids returns the value of PartUuids.
-func (s *CreateOrderRequest) GetPartUuids() []uuid.UUID {
-	return s.PartUuids
+// GetPartIds returns the value of PartIds.
+func (s *CreateOrderRequest) GetPartIds() []uuid.UUID {
+	return s.PartIds
 }
 
-// SetUserUUID sets the value of UserUUID.
-func (s *CreateOrderRequest) SetUserUUID(val uuid.UUID) {
-	s.UserUUID = val
+// SetUserID sets the value of UserID.
+func (s *CreateOrderRequest) SetUserID(val uuid.UUID) {
+	s.UserID = val
 }
 
-// SetPartUuids sets the value of PartUuids.
-func (s *CreateOrderRequest) SetPartUuids(val []uuid.UUID) {
-	s.PartUuids = val
-}
-
-// Ref: #
-type CreateOrderResponse struct {
-	// Order UUID.
-	UUID uuid.UUID `json:"uuid"`
-	// Total price for order.
-	TotalPrice float64 `json:"total_price"`
-}
-
-// GetUUID returns the value of UUID.
-func (s *CreateOrderResponse) GetUUID() uuid.UUID {
-	return s.UUID
-}
-
-// GetTotalPrice returns the value of TotalPrice.
-func (s *CreateOrderResponse) GetTotalPrice() float64 {
-	return s.TotalPrice
-}
-
-// SetUUID sets the value of UUID.
-func (s *CreateOrderResponse) SetUUID(val uuid.UUID) {
-	s.UUID = val
-}
-
-// SetTotalPrice sets the value of TotalPrice.
-func (s *CreateOrderResponse) SetTotalPrice(val float64) {
-	s.TotalPrice = val
+// SetPartIds sets the value of PartIds.
+func (s *CreateOrderRequest) SetPartIds(val []uuid.UUID) {
+	s.PartIds = val
 }
 
 // Ref: #
@@ -122,80 +93,6 @@ func (s *GenericErrorStatusCode) SetStatusCode(val int) {
 // SetResponse sets the value of Response.
 func (s *GenericErrorStatusCode) SetResponse(val GenericError) {
 	s.Response = val
-}
-
-// Ref: #
-type NoContent struct {
-	// HTTP-code.
-	Code int `json:"code"`
-	// HTTP-code description.
-	Message string `json:"message"`
-}
-
-// GetCode returns the value of Code.
-func (s *NoContent) GetCode() int {
-	return s.Code
-}
-
-// GetMessage returns the value of Message.
-func (s *NoContent) GetMessage() string {
-	return s.Message
-}
-
-// SetCode sets the value of Code.
-func (s *NoContent) SetCode(val int) {
-	s.Code = val
-}
-
-// SetMessage sets the value of Message.
-func (s *NoContent) SetMessage(val string) {
-	s.Message = val
-}
-
-// NewOptDateTime returns new OptDateTime with value set to v.
-func NewOptDateTime(v time.Time) OptDateTime {
-	return OptDateTime{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptDateTime is optional time.Time.
-type OptDateTime struct {
-	Value time.Time
-	Set   bool
-}
-
-// IsSet returns true if OptDateTime was set.
-func (o OptDateTime) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptDateTime) Reset() {
-	var v time.Time
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptDateTime) SetTo(v time.Time) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptDateTime) Get() (v time.Time, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptDateTime) Or(d time.Time) time.Time {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
 }
 
 // NewOptInt returns new OptInt with value set to v.
@@ -384,37 +281,33 @@ func (o OptUUID) Or(d uuid.UUID) uuid.UUID {
 
 // Ref: #
 type Order struct {
-	// Order UUID.
-	UUID uuid.UUID `json:"uuid"`
-	// User UUID.
-	UserUUID uuid.UUID `json:"user_uuid"`
-	// Part UUIDs.
-	PartUuids []uuid.UUID `json:"part_uuids"`
+	// Order ID.
+	ID uuid.UUID `json:"id"`
+	// User ID.
+	UserID uuid.UUID `json:"user_id"`
+	// Part IDs.
+	PartIds []uuid.UUID `json:"part_ids"`
 	// Total price for order.
 	TotalPrice float64 `json:"total_price"`
-	// Transaction UUID.
-	TransactionUUID OptUUID          `json:"transaction_uuid"`
-	PaymentMethod   OptPaymentMethod `json:"payment_method"`
-	Status          OrderStatus      `json:"status"`
-	// Timestamp when order was create.
-	CreatedAt time.Time `json:"created_at"`
-	// Timestamp when order was update.
-	UpdatedAt OptDateTime `json:"updated_at"`
+	// Transaction ID.
+	TransactionID OptUUID          `json:"transaction_id"`
+	PaymentMethod OptPaymentMethod `json:"payment_method"`
+	Status        OrderStatus      `json:"status"`
 }
 
-// GetUUID returns the value of UUID.
-func (s *Order) GetUUID() uuid.UUID {
-	return s.UUID
+// GetID returns the value of ID.
+func (s *Order) GetID() uuid.UUID {
+	return s.ID
 }
 
-// GetUserUUID returns the value of UserUUID.
-func (s *Order) GetUserUUID() uuid.UUID {
-	return s.UserUUID
+// GetUserID returns the value of UserID.
+func (s *Order) GetUserID() uuid.UUID {
+	return s.UserID
 }
 
-// GetPartUuids returns the value of PartUuids.
-func (s *Order) GetPartUuids() []uuid.UUID {
-	return s.PartUuids
+// GetPartIds returns the value of PartIds.
+func (s *Order) GetPartIds() []uuid.UUID {
+	return s.PartIds
 }
 
 // GetTotalPrice returns the value of TotalPrice.
@@ -422,9 +315,9 @@ func (s *Order) GetTotalPrice() float64 {
 	return s.TotalPrice
 }
 
-// GetTransactionUUID returns the value of TransactionUUID.
-func (s *Order) GetTransactionUUID() OptUUID {
-	return s.TransactionUUID
+// GetTransactionID returns the value of TransactionID.
+func (s *Order) GetTransactionID() OptUUID {
+	return s.TransactionID
 }
 
 // GetPaymentMethod returns the value of PaymentMethod.
@@ -437,29 +330,19 @@ func (s *Order) GetStatus() OrderStatus {
 	return s.Status
 }
 
-// GetCreatedAt returns the value of CreatedAt.
-func (s *Order) GetCreatedAt() time.Time {
-	return s.CreatedAt
+// SetID sets the value of ID.
+func (s *Order) SetID(val uuid.UUID) {
+	s.ID = val
 }
 
-// GetUpdatedAt returns the value of UpdatedAt.
-func (s *Order) GetUpdatedAt() OptDateTime {
-	return s.UpdatedAt
+// SetUserID sets the value of UserID.
+func (s *Order) SetUserID(val uuid.UUID) {
+	s.UserID = val
 }
 
-// SetUUID sets the value of UUID.
-func (s *Order) SetUUID(val uuid.UUID) {
-	s.UUID = val
-}
-
-// SetUserUUID sets the value of UserUUID.
-func (s *Order) SetUserUUID(val uuid.UUID) {
-	s.UserUUID = val
-}
-
-// SetPartUuids sets the value of PartUuids.
-func (s *Order) SetPartUuids(val []uuid.UUID) {
-	s.PartUuids = val
+// SetPartIds sets the value of PartIds.
+func (s *Order) SetPartIds(val []uuid.UUID) {
+	s.PartIds = val
 }
 
 // SetTotalPrice sets the value of TotalPrice.
@@ -467,9 +350,9 @@ func (s *Order) SetTotalPrice(val float64) {
 	s.TotalPrice = val
 }
 
-// SetTransactionUUID sets the value of TransactionUUID.
-func (s *Order) SetTransactionUUID(val OptUUID) {
-	s.TransactionUUID = val
+// SetTransactionID sets the value of TransactionID.
+func (s *Order) SetTransactionID(val OptUUID) {
+	s.TransactionID = val
 }
 
 // SetPaymentMethod sets the value of PaymentMethod.
@@ -480,16 +363,6 @@ func (s *Order) SetPaymentMethod(val OptPaymentMethod) {
 // SetStatus sets the value of Status.
 func (s *Order) SetStatus(val OrderStatus) {
 	s.Status = val
-}
-
-// SetCreatedAt sets the value of CreatedAt.
-func (s *Order) SetCreatedAt(val time.Time) {
-	s.CreatedAt = val
-}
-
-// SetUpdatedAt sets the value of UpdatedAt.
-func (s *Order) SetUpdatedAt(val OptDateTime) {
-	s.UpdatedAt = val
 }
 
 // Status of order.
@@ -555,22 +428,6 @@ func (s *PayOrderRequest) GetPaymentMethod() PaymentMethod {
 // SetPaymentMethod sets the value of PaymentMethod.
 func (s *PayOrderRequest) SetPaymentMethod(val PaymentMethod) {
 	s.PaymentMethod = val
-}
-
-// Ref: #
-type PayOrderResponse struct {
-	// Transaction UUID.
-	TransactionUUID uuid.UUID `json:"transaction_uuid"`
-}
-
-// GetTransactionUUID returns the value of TransactionUUID.
-func (s *PayOrderResponse) GetTransactionUUID() uuid.UUID {
-	return s.TransactionUUID
-}
-
-// SetTransactionUUID sets the value of TransactionUUID.
-func (s *PayOrderResponse) SetTransactionUUID(val uuid.UUID) {
-	s.TransactionUUID = val
 }
 
 // Payment method.
